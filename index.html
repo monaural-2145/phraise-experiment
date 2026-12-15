@@ -283,7 +283,7 @@
   <span class="gtrack"><span class="gfill" id="guideBarFill"></span></span>
   <span class="gtime" id="guideBarTime"></span>
   <button id="guideBarBtn" class="btn" type="button"></button>
-  <button id="guideBarExit" class="guide-exit" type="button">実験者用</button>
+  <button id="guideBarExit" class="guide-exit" type="button">開発者用</button>
 </div>
 
 <section class="panel diagram-panel">
@@ -504,7 +504,7 @@
     <h2 class="guide-title" id="guideTitle"></h2>
     <div class="guide-text" id="guideText"></div>
     <div id="guideBtns"></div>
-    <button id="guideExitBtn" class="guide-exit" type="button">実験者用</button>
+    <button id="guideExitBtn" class="guide-exit" type="button">開発者用</button>
   </div>
 </div>
 
@@ -2350,10 +2350,10 @@ $("#setupOverlay").addEventListener("click", e => { if(e.target === e.currentTar
 $("#setupDevMode").addEventListener("change", e => { devMode = e.target.checked; renderSetup(); });
 renderSetup();
 /* 起動時の表示は参加者ガイド（初期化の最後で startGuide）。セットアップは
-   ガイド画面の「実験者用」から開く。 */
+   ガイド画面の「開発者用」から開く。 */
 
 /* ================= 参加者ガイド =================
-   実験者用セットアップのあと、参加者を「事前アンケート → 1回目（練習＋本番）
+   開発者用セットアップのあと、参加者を「事前アンケート → 1回目（練習＋本番）
    → アンケート → 2回目（練習＋本番）→ アンケート → 終了後アンケート」まで
    誘導する。条件名（生成あり／なし、A／B）は参加者画面に出さず、
    「1回目」「2回目」とだけ表示する。練習はログに含めず、本番の「完成」で
@@ -2425,13 +2425,13 @@ function guideSureAction(label, sureLabel, action){
 let guideExitArmed = false, guideExitTimer = null;
 function resetGuideExit(){
   guideExitArmed = false; clearTimeout(guideExitTimer);
-  $("#guideExitBtn").textContent = "実験者用";
-  $("#guideBarExit").textContent = "実験者用";
+  $("#guideExitBtn").textContent = "開発者用";
+  $("#guideBarExit").textContent = "開発者用";
 }
 function guideExitTap(){
   if(!guideExitArmed){
     guideExitArmed = true;
-    $("#guideExitBtn").textContent = "実験者用メニューを開きますか？（もう一度押す）";
+    $("#guideExitBtn").textContent = "開発者用メニューを開きますか？（もう一度押す）";
     $("#guideBarExit").textContent = "ガイドを終了？";
     guideExitTimer = setTimeout(resetGuideExit, 3000);
     return;
@@ -2519,7 +2519,7 @@ function guideFinalSurvey(){
 function guideDone(){
   guideShow(6, "お疲れさまでした",
     "実験は以上です。実験者に声をかけてください。" +
-    '<div class="guide-exp">実験者用：参加者ID ' + guidePid + "／2回分のログ保存済み</div>",
+    '<div class="guide-exp">開発者用：参加者ID ' + guidePid + "／2回分のログ保存済み</div>",
     [{label:"次の参加者へ", onClick:() => startGuide()}]);
 }
 onTap($("#guideBarBtn"), () => { if(guideBarBtnAction) guideBarBtnAction(); });
