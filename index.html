@@ -2502,7 +2502,7 @@ function exitGuide(){
 }
 function guideWelcome(){
   guideShow(0, "実験の流れ",
-    "作曲アプリを<b>2回</b>使ってもらいます。1回ごとに、練習のあと本番で気に入ったループを1つ作ってください。合間にアンケートがあります。<br>まずは事前アンケートに答えてください。",
+    "作曲アプリを<b>2回</b>使ってもらいます。1回目は練習をしてから本番で気に入ったループを1つ作ってください。2回目はそのまま本番です。合間にアンケートがあります。<br>まずは事前アンケートに答えてください。",
     [
       {label:"事前アンケートを開く", primary:true, onClick:() => openFormWithPid()},
       {label:"回答が終わったら次へ", onClick:() => guidePracticeIntro(1)}
@@ -2530,6 +2530,8 @@ function guideEndPractice(round){
   guideTaskIntro(round);
 }
 function guideTaskIntro(round){
+  guideRound = round; setupRound = round; applySetup(); // この回の生成モードに切り替える
+  if(round === 2) $("#keyClearBtn").click(); // 2回目は練習なしのため、1回目の押下を消して始める
   guideShow(round === 1 ? 1 : 3, round + "回目：本番です",
     "気に入ったループを1つ作ってください。目安は5分です。<br>できたら画面上部の「完成」を押してください。",
     [{label:"始める", primary:true, onClick:() => guideTask(round)}]);
@@ -2553,15 +2555,21 @@ function guideFinishTask(round){
 }
 function guideSurvey(round){
   guideShow(round === 1 ? 2 : 4, "アンケートに答えてください",
-    "フォームのタブに戻って、次のセクションへ進んでください。<br>" +
+    "アンケートを開いて、次のセクションへ進んでください。<br>" +
     "<b>「条件別アンケート（" + round + "回目）」</b>と<b>「作業中の負担について（" + round + "回目）」</b>です。<br>" +
     "まだ送信はしないでください。",
-    [{label:"回答したら次へ", primary:true, onClick:() => round === 1 ? guidePracticeIntro(2) : guideFinalSurvey()}]);
+    [
+      {label:"アンケートを開く", primary:true, onClick:() => openFormWithPid()},
+      {label:"回答したら次へ", onClick:() => round === 1 ? guideTaskIntro(2) : guideFinalSurvey()}
+    ]);
 }
 function guideFinalSurvey(){
   guideShow(5, "最後のアンケートです",
-    "フォームのタブに戻って、終了後のアンケートに答えてください。<br>終わったら、フォームの<b>送信ボタン</b>を押してください。",
-    [{label:"送信したら次へ", primary:true, onClick:guideDone}]);
+    "アンケートを開いて、終了後のアンケートに答えてください。<br>終わったら、フォームの<b>送信ボタン</b>を押してください。",
+    [
+      {label:"アンケートを開く", primary:true, onClick:() => openFormWithPid()},
+      {label:"送信したら次へ", onClick:guideDone}
+    ]);
 }
 function guideDone(){
   guideShow(6, "お疲れさまでした",
