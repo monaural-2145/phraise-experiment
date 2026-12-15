@@ -193,6 +193,20 @@
   #guideBar.task #guideBarBtn{background:var(--pink); border-color:var(--pink); color:#fff;}
   #guideBarBtn.sure{background:#fff !important; color:var(--pink) !important;}
   #guideBarExit{margin:0; white-space:nowrap;}
+  /* チュートリアル（練習前のフロート説明） */
+  #tutOverlay{display:none; position:fixed; inset:0; z-index:65;}
+  #tutRing{position:absolute; border:3px solid var(--pink); border-radius:14px; box-shadow:0 0 0 9999px rgba(0,0,0,.62), 0 0 18px rgba(255,42,109,.8); pointer-events:none; transition:all .35s ease;}
+  #tutCard{position:absolute; left:50%; transform:translateX(-50%); width:min(92vw,460px); background:#10141d; border:1px solid var(--border); border-radius:14px; padding:16px; box-shadow:0 12px 40px rgba(0,0,0,.6);}
+  #tutCard.pos-top{top:14px;}
+  #tutCard.pos-bottom{bottom:86px;}
+  #tutCard.pos-center{top:50%; transform:translate(-50%,-50%);}
+  #tutStep{font-size:.72rem; color:var(--sub); text-align:center; margin-bottom:6px; letter-spacing:1px;}
+  #tutTitle{font-size:1.1rem; font-weight:800; text-align:center; margin-bottom:8px;}
+  #tutBody{font-size:.95rem; line-height:1.7; text-align:center;}
+  .tut-btns{display:flex; gap:10px; margin-top:16px;}
+  .tut-btns .tut-skip{flex:0 0 auto; padding:13px 14px; font-size:.9rem; font-weight:700; border-radius:12px; background:none; color:var(--sub); border:1px solid var(--border); cursor:pointer;}
+  .tut-btns .tut-back{flex:0 0 auto; padding:13px 16px; font-size:.95rem; font-weight:700; border-radius:12px; background:rgba(255,255,255,.06); color:var(--text); border:1px solid var(--border); cursor:pointer;}
+  .tut-btns .tut-next{flex:1; padding:13px; font-size:1rem; font-weight:800; border-radius:12px; background:var(--pink); color:#fff; border:none; cursor:pointer;}
   .seg button:disabled{opacity:.4; cursor:default; box-shadow:none;}
   @media (max-width: 640px){
     body{padding:6px; gap:6px;}
@@ -359,7 +373,7 @@
         <option value="1">1小節</option><option value="2" selected>2小節</option><option value="4">4小節</option>
       </select>
     </div>
-    <div class="group">
+    <div class="group" id="genModeGroup">
       <label>生成モード（実験条件）</label>
       <select id="genModeSelect" class="pulldown">
         <option value="markov" selected>生成あり (A)</option>
@@ -383,12 +397,12 @@
       <button class="btn snap-btn" data-snap="2">3</button>
       <button class="btn snap-btn" data-snap="3">4</button>
     </div>
-    <p class="help">通常はタップで呼び出し（緑色＝保存済み）。保存モードONでタップすると現在値で保存（上書き）します。対象は音色・BPM・キー・刻み・小節数・スウィング・スケール補正・各パートの音量・ドラム（打数とパッド位置）・ベースON/OFFです。生成モード（実験条件）は含まれません。保存はメモリ内のみで、リロードすると消えます。</p>
+    <p class="help global-help">通常はタップで呼び出し（緑色＝保存済み）。保存モードONでタップすると現在値で保存（上書き）します。対象は音色・BPM・キー・刻み・小節数・スウィング・スケール補正・各パートの音量・ドラム（打数とパッド位置）・ベースON/OFFです。生成モード（実験条件）は含まれません。保存はメモリ内のみで、リロードすると消えます。</p>
   </div>
-  <p class="help" style="margin-top:10px">使い方（鍵盤）：発音は16分音符にクオンタイズ。REC ON中は押していた区間がループに記録されます（消去はKEY CLEARボタン）。PCキー：Z=C4からピアノ配列（白鍵はZ X C V B N M ,、黒鍵はS D G H J）。HOLD ONでは、タップした鍵盤は離しても鳴り続け、もう一度タップすると止まります（KEY CLEARでも全部止まります）。ヘッダーの「▶ 再生／■ 停止」ボタンでも開始・停止ができます（停止しても録音やHOLDは消えません。再開はループの先頭から）。</p>
-  <p class="help" style="margin-top:4px">使い方（ドラム）：パッド上の円を上下ドラッグで打数（1〜16）。パッドは押したタイミングが起点、位置で音量（上）とローパス（左右）が変わります。REC ON中は触っていた区間と実際に鳴った音が記録され、そのまま再生されます。消去は、パッドを2本指でダブルタップするとそのパートのみ、パッド下のALL CLEARでは全パートの録音をまとめて消去できます（1回目で「SURE?」になり、3秒以内にもう一度押すと消去されます）。キーボードの1〜4キーでも各パッド（キック／スネア／ハット／パーカッション）を右上＝音量最大・フィルタ全開の状態で押せます。REC ON中は、最初に鍵盤／パッドを押したタイミングを1拍目としてメトロノーム（4分の拍頭のみ）が鳴ります。</p>
-  <p class="help" style="margin-top:4px">キーボードショートカット：Z〜,＝鍵盤（C4〜C5、ピアノ配列）／1〜4＝ドラム（キック／スネア／ハット／パーカッション、右上の状態で押下）／スペース＝再生・停止／R＝REC／Q・W・E＝タブ切替（LEAD／DRUM／GLOBAL）／T＝HOLD／K＝KEY CLEAR／Shift+K＝ドラムALL CLEAR／A＝スケール補正／F＝フレーズ再生成／↑↓＝BPM±1（Shift同時押しで±10）／Shift+1〜4＝スナップショット保存／Alt+1〜4＝スナップショット呼び出し。入力欄にフォーカスがあるときは発動しません。</p>
-  <p class="help" style="margin-top:4px">使い方（ベース）：BASS ONの間、押している音の最低音をルートとしてベースが鳴ります。音はルート・3度・5度・7度の和声音の間をマルコフ連鎖で動き、刻み（リズム）もマルコフ連鎖で自動生成され、ループ再生されます（条件A／Bのどちらでも同じ生成です）。音量はBass Volノブで調整できます。</p>
+  <p class="help global-help" style="margin-top:10px">使い方（鍵盤）：発音は16分音符にクオンタイズ。REC ON中は押していた区間がループに記録されます（消去はKEY CLEARボタン）。PCキー：Z=C4からピアノ配列（白鍵はZ X C V B N M ,、黒鍵はS D G H J）。HOLD ONでは、タップした鍵盤は離しても鳴り続け、もう一度タップすると止まります（KEY CLEARでも全部止まります）。ヘッダーの「▶ 再生／■ 停止」ボタンでも開始・停止ができます（停止しても録音やHOLDは消えません。再開はループの先頭から）。</p>
+  <p class="help global-help" style="margin-top:4px">使い方（ドラム）：パッド上の円を上下ドラッグで打数（1〜16）。パッドは押したタイミングが起点、位置で音量（上）とローパス（左右）が変わります。REC ON中は触っていた区間と実際に鳴った音が記録され、そのまま再生されます。消去は、パッドを2本指でダブルタップするとそのパートのみ、パッド下のALL CLEARでは全パートの録音をまとめて消去できます（1回目で「SURE?」になり、3秒以内にもう一度押すと消去されます）。キーボードの1〜4キーでも各パッド（キック／スネア／ハット／パーカッション）を右上＝音量最大・フィルタ全開の状態で押せます。REC ON中は、最初に鍵盤／パッドを押したタイミングを1拍目としてメトロノーム（4分の拍頭のみ）が鳴ります。</p>
+  <p class="help global-help" style="margin-top:4px">キーボードショートカット：Z〜,＝鍵盤（C4〜C5、ピアノ配列）／1〜4＝ドラム（キック／スネア／ハット／パーカッション、右上の状態で押下）／スペース＝再生・停止／R＝REC／Q・W・E＝タブ切替（LEAD／DRUM／GLOBAL）／T＝HOLD／K＝KEY CLEAR／Shift+K＝ドラムALL CLEAR／A＝スケール補正／F＝フレーズ再生成／↑↓＝BPM±1（Shift同時押しで±10）／Shift+1〜4＝スナップショット保存／Alt+1〜4＝スナップショット呼び出し。入力欄にフォーカスがあるときは発動しません。</p>
+  <p class="help global-help" style="margin-top:4px">使い方（ベース）：BASS ONの間、押している音の最低音をルートとしてベースが鳴ります。音はルート・3度・5度・7度の和声音の間をマルコフ連鎖で動き、刻み（リズム）もマルコフ連鎖で自動生成され、ループ再生されます（条件A／Bのどちらでも同じ生成です）。音量はBass Volノブで調整できます。</p>
 </section>
 </div>
 </div>
@@ -505,6 +519,21 @@
     <div class="guide-text" id="guideText"></div>
     <div id="guideBtns"></div>
     <button id="guideExitBtn" class="guide-exit" type="button">開発者用</button>
+  </div>
+</div>
+
+<div id="tutOverlay">
+  <div id="tutRing"></div>
+  <div id="tutCard" class="pos-top">
+    <div id="tutStep"></div>
+    <div id="tutTitle"></div>
+    <div id="tutBody"></div>
+    <div class="tut-btns">
+      <button id="tutSkip" class="tut-skip" type="button">スキップ</button>
+      <button id="tutBack" class="tut-back" type="button">戻る</button>
+      <button id="tutNext" class="tut-next" type="button">次へ</button>
+    </div>
+    <button id="tutExit" class="guide-exit" type="button">開発者用</button>
   </div>
 </div>
 
@@ -2427,21 +2456,35 @@ function resetGuideExit(){
   guideExitArmed = false; clearTimeout(guideExitTimer);
   $("#guideExitBtn").textContent = "開発者用";
   $("#guideBarExit").textContent = "開発者用";
+  $("#tutExit").textContent = "開発者用";
 }
 function guideExitTap(){
   if(!guideExitArmed){
     guideExitArmed = true;
     $("#guideExitBtn").textContent = "開発者用メニューを開きますか？（もう一度押す）";
     $("#guideBarExit").textContent = "ガイドを終了？";
+    $("#tutExit").textContent = "ガイドを終了？";
     guideExitTimer = setTimeout(resetGuideExit, 3000);
     return;
   }
   clearTimeout(guideExitTimer);
+  tutHide(); // チュートリアル中でも抜けられるように
   exitGuide(); openSetup();
+}
+/* ガイド中（参加者向け表示）は、条件が分かる・変えられる要素を隠す：
+   生成モード切替、⋮メニュー（実験ログ）、GLOBALの使い方文、フッター。
+   開発者用メニューから抜けた手動モードでは元に戻る。 */
+function setParticipantChrome(on){
+  const d = on ? "none" : "";
+  $("#genModeGroup").style.display = d;
+  $("#menuBtn").style.display = d;
+  document.querySelector("footer").style.display = d;
+  document.querySelectorAll(".global-help").forEach(el => { el.style.display = d; });
 }
 function startGuide(){
   if(trial) return; // 記録中は開始しない（手動運用の途中と混ざるため）
   guideActive = true;
+  setParticipantChrome(true);
   guideRound = 1; guidePid = "";
   setupRound = 1; setupUsed = true;
   clearAllRecordings();
@@ -2451,6 +2494,7 @@ function startGuide(){
 }
 function exitGuide(){
   guideActive = false;
+  setParticipantChrome(false);
   guideBarHide(); guideHide();
   /* 記録中に抜けた場合は setupRound を残し、手動保存でも採番が合うようにする */
   if(!trial) setupRound = 1;
@@ -2467,8 +2511,11 @@ function guideWelcome(){
 function guidePracticeIntro(round){
   guideRound = round; setupRound = round; applySetup(); // この回の生成モードに切り替える
   guideShow(round === 1 ? 1 : 3, round + "回目：まず練習です",
-    "2分間、自由に触ってみてください。<br>鍵盤を押すとフレーズができます。ドラムや音色も試して大丈夫です。",
-    [{label:"練習を始める", primary:true, onClick:() => guidePractice(round)}]);
+    round === 1
+      ? "まず使い方を簡単に説明します。<br>そのあと2分間、自由に触ってみてください。"
+      : "2分間、自由に触ってみてください。<br>鍵盤を押すとフレーズができます。ドラムや音色も試して大丈夫です。",
+    [{label:"練習を始める", primary:true,
+      onClick:() => round === 1 ? startTutorial(() => guidePractice(1)) : guidePractice(round)}]);
 }
 function guidePractice(round){
   guideHide(); ensureAudio();
@@ -2526,6 +2573,82 @@ onTap($("#guideBarBtn"), () => { if(guideBarBtnAction) guideBarBtnAction(); });
 onTap($("#guideExitBtn"), guideExitTap);
 onTap($("#guideBarExit"), guideExitTap);
 onTap($("#setupGuideBtn"), startGuide);
+
+/* ================= チュートリアル（1回目の練習前フロート説明） =================
+   実UIの上にスポットライト＋カードを重ねて順に説明する。終わるまで練習タイマーは
+   始まらない。文言は条件（生成あり／なし）に触れない中立な表現にする。 */
+const TUT_STEPS = [
+  {tab:"lead", sub:"key", target:"#keyboard", pos:"top",
+   title:"鍵盤を押すとフレーズが鳴ります",
+   body:"鍵盤を押している間、押した音でフレーズが繰り返し再生されます。いくつか同時に押すと、使える音の種類が増えます。<br>HOLDを押すと離しても音が残り、KEY CLEARで全部消せます。"},
+  {target:".diagram-panel", pos:"bottom",
+   title:"上の図",
+   body:"押した音と、フレーズの流れが図で見えます。"},
+  {tab:"drum", target:"#tabDrum", pos:"top",
+   title:"ドラム",
+   body:"DRUMタブのパッドを触るとドラムが鳴ります。数字の円を上下にドラッグすると、1小節あたりの打数が変わります。触る位置で音量と音の明るさも変わります。"},
+  {tab:"lead", sub:"key", target:"#recBtn", pos:"bottom",
+   title:"RECでループに録音",
+   body:"RECを押してから鍵盤やパッドを触ると、その演奏がループに録音されて繰り返し再生されます。もう一度RECを押すと録音が止まります（録音したものは鳴り続けます）。"},
+  {tab:"global", target:"#tabGlobal .row", pos:"top",
+   title:"速さや音色も変えられます",
+   body:"GLOBALタブで速さ（BPM）・キー・音量を、LEADタブのSYNTHで音色を変えられます。練習では自由に試して大丈夫です。"},
+  {tab:"lead", sub:"key", target:null, pos:"center",
+   title:"では練習スタート",
+   body:"2分間、自由に触ってみてください。<br>気に入った音の組み合わせを探してみましょう。"}
+];
+let tutIndex = 0, tutDone = null;
+function setSubtab(name){
+  document.querySelectorAll(".subtabbtn").forEach(x => x.classList.toggle("active", x.dataset.subtab === name));
+  $("#subKey").style.display = name === "key" ? "" : "none";
+  $("#subSynth").style.display = name === "synth" ? "" : "none";
+}
+function startTutorial(done){
+  tutDone = done; tutIndex = 0;
+  guideHide(); ensureAudio();
+  $("#tutOverlay").style.display = "block";
+  tutShow();
+}
+function tutShow(){
+  const step = TUT_STEPS[tutIndex];
+  if(step.tab) switchTab(step.tab);
+  if(step.sub) setSubtab(step.sub);
+  $("#tutStep").textContent = "使い方 " + (tutIndex + 1) + " / " + TUT_STEPS.length;
+  $("#tutTitle").textContent = step.title;
+  $("#tutBody").innerHTML = step.body;
+  $("#tutCard").className = "pos-" + step.pos;
+  $("#tutBack").style.visibility = tutIndex === 0 ? "hidden" : "visible";
+  $("#tutSkip").style.visibility = tutIndex === TUT_STEPS.length - 1 ? "hidden" : "visible";
+  $("#tutNext").textContent = tutIndex === TUT_STEPS.length - 1 ? "練習スタート" : "次へ";
+  requestAnimationFrame(tutPlaceRing);
+}
+function tutPlaceRing(){
+  const step = TUT_STEPS[tutIndex];
+  const ring = $("#tutRing");
+  const el = step.target ? document.querySelector(step.target) : null;
+  if(!el){ ring.style.display = "none"; return; }
+  const r = el.getBoundingClientRect(), pad = 6;
+  ring.style.display = "block";
+  ring.style.left = (r.left - pad) + "px";
+  ring.style.top = (r.top - pad) + "px";
+  ring.style.width = (r.width + pad * 2) + "px";
+  ring.style.height = (r.height + pad * 2) + "px";
+}
+function tutHide(){
+  $("#tutOverlay").style.display = "none";
+  tutDone = null;
+}
+function tutFinish(){
+  const done = tutDone;
+  tutHide();
+  switchTab("lead"); setSubtab("key");
+  if(done) done();
+}
+onTap($("#tutNext"), () => { if(tutIndex < TUT_STEPS.length - 1){ tutIndex++; tutShow(); } else tutFinish(); });
+onTap($("#tutBack"), () => { if(tutIndex > 0){ tutIndex--; tutShow(); } });
+onTap($("#tutSkip"), tutFinish);
+onTap($("#tutExit"), guideExitTap);
+window.addEventListener("resize", () => { if($("#tutOverlay").style.display === "block") tutPlaceRing(); });
 
 /* ================= スナップショット（パラメータ一式の保存・呼び出し） =================
    スロットは4つ。保存はメモリ内のみで localStorage は使わない（リロードで消える。
