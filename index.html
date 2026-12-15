@@ -215,6 +215,13 @@
   .guide-bigbtn{width:100%; padding:15px; font-size:1.05rem; font-weight:700; border-radius:12px; background:var(--pink); color:#fff; border:none; cursor:pointer;}
   .guide-subbtn{width:100%; padding:13px; font-size:.95rem; font-weight:700; border-radius:12px; background:var(--btn-bg); color:var(--text); border:1px solid var(--border); cursor:pointer;}
   .guide-exit{display:block; margin:16px auto 0; background:none; border:none; color:var(--sub); font-size:.72rem; cursor:pointer; text-decoration:underline;}
+  /* 開発者用リンクは ?dev=1 のときだけ表示（参加者の画面には出さない） */
+  body:not(.dev-access) .guide-exit{display:none !important;}
+  /* テーマ切替時だけ色をふわっと遷移させる（演奏中の反応速度には影響させない） */
+  html.theme-anim body, html.theme-anim body *{
+    transition:background-color .5s ease, color .5s ease, border-color .5s ease,
+               fill .5s ease, stroke .5s ease, box-shadow .5s ease !important;
+  }
   #guideBar{display:none; width:100%; max-width:980px; flex:none; align-items:center; gap:10px; padding:7px 10px; border:1px solid var(--border); border-radius:12px; background:var(--panel);}
   #guideBar .gphase{font-weight:700; font-size:.85rem; white-space:nowrap;}
   #guideBar .gtrack{flex:1; height:8px; border-radius:4px; background:var(--track); overflow:hidden;}
@@ -489,11 +496,11 @@
 <div id="setupOverlay">
   <div class="setup-card">
     <h2>実験セットアップ</h2>
-    <p class="help">参加者IDは記録が終わったときに自動で振られます（P01、P02…）。1回目の記録が終わると番号が確定し、2回目の記録は同じ番号になります。2回目が終わると次の番号に進みます。提示順序と条件を設定すると、この条件の生成モードが自動で切り替わります。練習のあと、ここからログを開始することもできます。</p>
+    <p class="help">参加者ID（ランダムコード）と提示順序（AB/BA）は端末ごとに自動で決まります。ここでは確認と、必要なら順序の上書きができます。条件を設定すると、この条件の生成モードが自動で切り替わります。</p>
     <div class="group">
       <label>参加者ID（自動）</label>
-      <div id="setupPidDisplay" style="font-size:1rem; font-weight:700">P01</div>
-      <button id="setupPidResetBtn" class="btn" type="button" style="margin-top:6px">参加者番号をP01にリセット</button>
+      <div id="setupPidDisplay" style="font-size:1rem; font-weight:700">—</div>
+      <button id="setupPidResetBtn" class="btn" type="button" style="margin-top:6px">参加者ID・順序を振り直す</button>
     </div>
     <div class="group">
       <label>提示順序</label>
@@ -1576,6 +1583,7 @@ $("#logEndBtn").addEventListener("click", () => {
   const out = {
     participantId: trial.participantId,
     condition: params.genMode === "markov" ? "generated" : "plain",
+    order: setupOrder,
     startedAt: trial.startedAt,
     endedAt: new Date().toISOString(),
     events: trial.events,
@@ -2303,43 +2311,50 @@ onTap($("#logClose"), () => { $("#logOverlay").style.display = "none"; });
 $("#logOverlay").addEventListener("click", e => { if(e.target === e.currentTarget) e.currentTarget.style.display = "none"; });
 
 /* ================= 実験セットアップ（起動時のフロート） =================
-   起動時に参加者ID・提示順序・条件を設定すると、生成モードが自動で切り替わる。
-   1回目のログ保存後、2回目用にモードを切り替えて自動で再表示する。 */
+   個別配布・各自実施が前提。参加者ID（ランダムコード）と提示順序
+   （AB/BAランダム割り当て）は端末ごとに自動で決まり、端末に覚えるので
+   リロードしても同じID・同じ順序で続けられる。開発者用メニューは
+   URLに ?dev=1 を付けたときだけ表示され、参加者の画面には出ない。 */
 let setupOrder = "AB", setupRound = 1, setupUsed = false;
 let guideActive = false; // 参加者ガイド実行中（保存時の自動再表示・ID画面を止める）
-/* 参加者IDは自動採番。番号は記録が終わったときにだけ確定する。
-   1回目の記録が終わると次の番号を消費してその参加者の番号になり、
-   2回目の記録は同じ番号を使う。2回目が終わると番号の紐付けが外れ、
-   次の1回目の記録でまた次の番号が振られる。途中でやめた参加者の
-   番号が次の人に使い回されることはない。端末内に覚えておくので、
-   リロードしても続きの番号になる。 */
-function pidText(n){ return "P" + String(n).padStart(2, "0"); }
-let nextPid = 1, activePid = 0;
+const DEV_ACCESS = new URLSearchParams(location.search).has("dev");
+if(DEV_ACCESS) document.body.classList.add("dev-access");
+let sessionPid = "", sessionOrder = "";
 try{
-  const mig = localStorage.getItem("phraiseCurrentPid");
-  nextPid = Math.max(1, parseInt(localStorage.getItem("phraiseNextPid") || mig || "1", 10) || 1);
-  activePid = parseInt(localStorage.getItem("phraiseActivePid") || "0", 10) || 0;
+  sessionPid = localStorage.getItem("phraiseSessionPid") || "";
+  sessionOrder = localStorage.getItem("phraiseSessionOrder") || "";
 }catch(e){}
-function savePidState(){ try{ localStorage.setItem("phraiseNextPid", String(nextPid)); localStorage.setItem("phraiseActivePid", String(activePid)); }catch(e){} }
-/* 開発者モード：試しの記録用。ONの間は参加者IDがTESTになり、番号を消費しない。
-   セッション内のみ有効で、アプリを開き直すとOFFに戻る（本番でONのままになるのを防ぐ）。 */
+function ensureSession(){
+  if(!sessionPid){
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 紛らわしい文字（I/O/0/1）は除く
+    let code = "P";
+    for(let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    sessionPid = code;
+    sessionOrder = Math.random() < 0.5 ? "AB" : "BA";
+    try{
+      localStorage.setItem("phraiseSessionPid", sessionPid);
+      localStorage.setItem("phraiseSessionOrder", sessionOrder);
+    }catch(e){}
+  }
+  if(sessionOrder) setupOrder = sessionOrder;
+  return sessionPid;
+}
+/* 開発者モード：試しの記録用。ONの間は参加者IDがTESTになる。
+   セッション内のみ有効で、アプリを開き直すとOFFに戻る。 */
 let devMode = false;
-function displayPid(){ if(devMode) return "TEST"; return pidText(activePid || nextPid); }
+function displayPid(){ if(devMode) return "TEST"; return ensureSession(); }
 function syncPidDisplays(){
   const v = displayPid();
   $("#participantId").value = v;
   const d1 = $("#setupPidDisplay"); if(d1) d1.textContent = v;
   const d2 = $("#participantIdDisplay"); if(d2) d2.textContent = v;
 }
-/* ログ保存の瞬間に番号を確定する。保存されるJSONの参加者IDとファイル名に使う。 */
+/* ログ保存に使う参加者ID。2回とも同じコードになる。 */
 function finalizePidForSave(){
   if(devMode) return "TEST";
-  let n;
-  if(setupRound === 1 || !activePid){ n = nextPid; activePid = n; nextPid = n + 1; }
-  else { n = activePid; activePid = 0; }
-  savePidState();
+  const pid = ensureSession();
   syncPidDisplays();
-  return pidText(n);
+  return pid;
 }
 function setupModeFor(order, round){
   const firstIsMarkov = (order === "AB");
@@ -2419,26 +2434,32 @@ onTap($("#idCopyFormBtn"), () => { if(lastSavedPid) openFormForPid(lastSavedPid)
 onTap($("#idCopyCloseBtn"), () => { closeIdCopyScreen(); });
 $("#idCopyOverlay").addEventListener("click", e => { if(e.target === e.currentTarget) closeIdCopyScreen(); });
 $("#idCopyValue").addEventListener("click", e => { e.target.select(); });
-document.querySelectorAll(".setup-order").forEach(b => onTap(b, () => { setupOrder = b.dataset.order; renderSetup(); }));
+document.querySelectorAll(".setup-order").forEach(b => onTap(b, () => {
+  setupOrder = b.dataset.order; sessionOrder = setupOrder;
+  try{ localStorage.setItem("phraiseSessionOrder", sessionOrder); }catch(e){}
+  renderSetup();
+}));
 document.querySelectorAll(".setup-round").forEach(b => onTap(b, () => { setupRound = Number(b.dataset.round); renderSetup(); }));
 onTap($("#setupApplyBtn"), () => { applySetup(); closeSetup(); });
 onTap($("#setupStartBtn"), () => { applySetup(); closeSetup(); if(!trial) $("#logStartBtn").click(); });
 onTap($("#setupFormBtn"), () => { openFormWithPid(); });
-/* 参加者番号のリセット（動作確認で番号を消費してしまったとき用）。2回押し確認。 */
+/* 参加者ID・順序の振り直し（同じ端末で別の人がやるとき用）。2回押し確認。 */
 let pidResetArmed = false, pidResetTimer = null;
 onTap($("#setupPidResetBtn"), () => {
   if(trial) return;
   const btn = $("#setupPidResetBtn");
   if(!pidResetArmed){
     pidResetArmed = true;
-    btn.textContent = "本当にリセット？（もう一度押す）";
-    pidResetTimer = setTimeout(() => { pidResetArmed = false; btn.textContent = "参加者番号をP01にリセット"; }, 3000);
+    btn.textContent = "本当に振り直す？（もう一度押す）";
+    pidResetTimer = setTimeout(() => { pidResetArmed = false; btn.textContent = "参加者ID・順序を振り直す"; }, 3000);
     return;
   }
   clearTimeout(pidResetTimer); pidResetArmed = false;
-  btn.textContent = "参加者番号をP01にリセット";
-  nextPid = 1; activePid = 0;
-  savePidState(); syncPidDisplays(); renderSetup();
+  btn.textContent = "参加者ID・順序を振り直す";
+  sessionPid = ""; sessionOrder = "";
+  try{ localStorage.removeItem("phraiseSessionPid"); localStorage.removeItem("phraiseSessionOrder"); }catch(e){}
+  ensureSession(); // 新しいID・順序をその場で振り直して表示する
+  syncPidDisplays(); renderSetup();
 });
 /* ライト／ダーク切替。選択は端末に覚えて次回も同じテーマで開く（初期値はライト） */
 function syncThemeBtn(){
@@ -2446,7 +2467,9 @@ function syncThemeBtn(){
 }
 onTap($("#themeBtn"), () => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.classList.add("theme-anim");
   document.documentElement.dataset.theme = next;
+  setTimeout(() => document.documentElement.classList.remove("theme-anim"), 560);
   try{ localStorage.setItem("phraiseTheme", next); }catch(e){}
   syncThemeBtn();
 });
@@ -2564,6 +2587,7 @@ function setParticipantChrome(on){
 }
 function startGuide(){
   if(trial) return; // 記録中は開始しない（手動運用の途中と混ざるため）
+  ensureSession(); // 参加者IDと提示順序を確定（既にあればそのまま）
   guideActive = true;
   setParticipantChrome(true);
   guideRound = 1; guidePid = "";
@@ -2583,7 +2607,7 @@ function exitGuide(){
 }
 function guideWelcome(){
   guideShow(0, "実験の流れ",
-    "作曲アプリを<b>2回</b>使ってもらいます。1回目は練習をしてから本番で気に入ったループを1つ作ってください。2回目はそのまま本番です。合間にアンケートがあります。<br>まずは事前アンケートに答えてください。",
+    "作曲アプリを<b>2回</b>使ってもらいます。1回目は練習をしてから本番で気に入ったループを1つ作ってください。2回目はそのまま本番です。合間にアンケートがあります。<br>アンケートではGoogleアカウントへのログインが必要です。途中でタブを閉じずに、最後まで進めてください。<br>まずは事前アンケートに答えてください。",
     [
       {label:"事前アンケートを開く", primary:true, onClick:() => openFormWithPid()},
       {label:"回答が終わったら次へ", onClick:() => guidePracticeIntro(1)}
@@ -2620,7 +2644,7 @@ function guideTaskIntro(round){
 function guideTask(round){
   guideHide(); ensureAudio();
   setupRound = round; applySetup();
-  guidePid = displayPid(); // 保存で確定するID（1回目は次の番号、2回目は同じ番号）
+  guidePid = displayPid(); // この参加者のID（開発者モードではTEST）
   if(!trial) $("#logStartBtn").click();
   guideBarShow(round + "回目 本番", true);
   $("#guideBarBtn").textContent = "完成";
@@ -2653,13 +2677,12 @@ function guideFinalSurvey(){
     ]);
 }
 function guideDone(){
+  const buttons = [{label:"自由に遊ぶ", primary:true, onClick:guideFreePlay}];
+  if(DEV_ACCESS) buttons.push({label:"次の参加者へ", onClick:() => startGuide()});
   guideShow(6, "お疲れさまでした",
-    "実験は以上です。実験者に声をかけてください。<br>そのまま自由に遊んでも大丈夫です。" +
-    '<div class="guide-exp">開発者用：参加者ID ' + guidePid + "／2回分のログ保存済み</div>",
-    [
-      {label:"自由に遊ぶ", primary:true, onClick:guideFreePlay},
-      {label:"次の参加者へ", onClick:() => startGuide()}
-    ]);
+    "実験は以上です。ご協力ありがとうございました。<br>そのまま自由に遊んでも大丈夫です。" +
+    '<div class="guide-exp">参加者ID ' + guidePid + "／2回分のログ保存済み</div>",
+    buttons);
 }
 /* 終了後のフリー演奏：ガイドは終わるが、条件が分かる要素は隠したままにする。
    実験者はバーの「開発者用」（2回押し）からセットアップに戻れる。 */
