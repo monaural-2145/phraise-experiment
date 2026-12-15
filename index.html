@@ -476,7 +476,7 @@
       <button id="setupFormBtn" class="btn">アンケートを開く（ID自動入力）</button>
       <button id="setupCloseBtn" class="btn">閉じる</button>
     </div>
-    <label class="help" style="display:block; margin-top:10px"><input type="checkbox" id="setupHideNext"> 次回から表示しない（右上⋮の実験ログから開けます）</label>
+    <p class="help" style="display:block; margin-top:10px">参加者ガイドは起動時に自動で表示されます。提示順序・開発者モードはここで設定してから「参加者ガイドを開始」を押してください。</p>
   </div>
 </div>
 
@@ -504,7 +504,7 @@
     <h2 class="guide-title" id="guideTitle"></h2>
     <div class="guide-text" id="guideText"></div>
     <div id="guideBtns"></div>
-    <button id="guideExitBtn" class="guide-exit" type="button">実験者用：ガイドを終了</button>
+    <button id="guideExitBtn" class="guide-exit" type="button">実験者用</button>
   </div>
 </div>
 
@@ -2274,7 +2274,6 @@ function renderSetup(){
   const dm = $("#setupDevMode"); if(dm){ dm.checked = devMode; dm.disabled = !!trial; }
   const badge = $("#devBadge"); if(badge) badge.style.display = devMode ? "" : "none";
   syncPidDisplays();
-  try{ $("#setupHideNext").checked = localStorage.getItem("phraiseHideSetup") === "1"; }catch(e){}
 }
 function applySetup(){
   syncPidDisplays();
@@ -2348,10 +2347,10 @@ onTap($("#setupFormBtn"), () => { openFormWithPid(); });
 onTap($("#setupCloseBtn"), () => { closeSetup(); });
 onTap($("#openSetupBtn"), () => { $("#logOverlay").style.display = "none"; openSetup(); });
 $("#setupOverlay").addEventListener("click", e => { if(e.target === e.currentTarget) closeSetup(); });
-$("#setupHideNext").addEventListener("change", e => { try{ localStorage.setItem("phraiseHideSetup", e.target.checked ? "1" : "0"); }catch(err){} });
 $("#setupDevMode").addEventListener("change", e => { devMode = e.target.checked; renderSetup(); });
 renderSetup();
-try{ if(localStorage.getItem("phraiseHideSetup") !== "1") openSetup(); }catch(e){ openSetup(); }
+/* 起動時の表示は参加者ガイド（初期化の最後で startGuide）。セットアップは
+   ガイド画面の「実験者用」から開く。 */
 
 /* ================= 参加者ガイド =================
    実験者用セットアップのあと、参加者を「事前アンケート → 1回目（練習＋本番）
@@ -2426,14 +2425,14 @@ function guideSureAction(label, sureLabel, action){
 let guideExitArmed = false, guideExitTimer = null;
 function resetGuideExit(){
   guideExitArmed = false; clearTimeout(guideExitTimer);
-  $("#guideExitBtn").textContent = "実験者用：ガイドを終了";
+  $("#guideExitBtn").textContent = "実験者用";
   $("#guideBarExit").textContent = "実験者用";
 }
 function guideExitTap(){
   if(!guideExitArmed){
     guideExitArmed = true;
-    $("#guideExitBtn").textContent = "本当にガイドを終了しますか？（もう一度押す）";
-    $("#guideBarExit").textContent = "本当に終了？";
+    $("#guideExitBtn").textContent = "実験者用メニューを開きますか？（もう一度押す）";
+    $("#guideBarExit").textContent = "ガイドを終了？";
     guideExitTimer = setTimeout(resetGuideExit, 3000);
     return;
   }
@@ -2521,7 +2520,7 @@ function guideDone(){
   guideShow(6, "お疲れさまでした",
     "実験は以上です。実験者に声をかけてください。" +
     '<div class="guide-exp">実験者用：参加者ID ' + guidePid + "／2回分のログ保存済み</div>",
-    [{label:"次の参加者へ（セットアップに戻る）", onClick:() => { exitGuide(); openSetup(); }}]);
+    [{label:"次の参加者へ", onClick:() => startGuide()}]);
 }
 onTap($("#guideBarBtn"), () => { if(guideBarBtnAction) guideBarBtnAction(); });
 onTap($("#guideExitBtn"), guideExitTap);
@@ -2618,6 +2617,7 @@ buildGridDots();
 buildDrums();
 buildKeyboard();
 renderSequence();
+startGuide(); // 参加者向けアプリ前提：起動直後からガイドの流れ画面を出す
 </script>
 </body>
 </html>
