@@ -167,6 +167,32 @@
   #idCopyValue{display:block; width:100%; max-width:none; margin-top:6px; background:#1f2430; color:var(--text); border:1px solid var(--blue); border-radius:10px; padding:12px 10px; font-size:2rem; font-weight:800; letter-spacing:.18em; text-align:center; box-shadow:0 0 10px rgba(5,217,232,.30);}
   #idCopyValue:focus{outline:none; box-shadow:0 0 12px rgba(5,217,232,.55);}
   #idCopyStatus{min-height:1.3em; font-size:.85rem; color:var(--green); margin-top:8px;}
+  /* 参加者ガイド：実験の流れを参加者向けに誘導する画面と、練習・本番中のガイドバー */
+  #guideOverlay{display:none; position:fixed; inset:0; background:rgba(0,0,0,.68); z-index:75; align-items:flex-start; justify-content:center; padding:24px 12px; overflow:auto;}
+  #guideOverlay .guide-card{background:#10141d; border:1px solid var(--border); border-radius:14px; max-width:520px; width:100%; padding:18px 16px; box-shadow:0 12px 40px rgba(0,0,0,.6);}
+  .guide-steps{display:flex; justify-content:space-between; margin-bottom:16px;}
+  .guide-step{display:flex; flex-direction:column; align-items:center; gap:4px; font-size:.62rem; color:var(--sub); flex:1;}
+  .guide-step .dot{width:11px; height:11px; border-radius:50%; background:rgba(255,255,255,.18);}
+  .guide-step.done .dot{background:var(--blue);}
+  .guide-step.on{color:var(--text); font-weight:700;}
+  .guide-step.on .dot{background:var(--pink); box-shadow:0 0 8px rgba(255,42,109,.8);}
+  .guide-title{font-size:1.2rem; font-weight:800; text-align:center; margin-bottom:10px;}
+  .guide-text{font-size:.95rem; line-height:1.7; text-align:center; color:var(--text);}
+  .guide-text .guide-exp{margin-top:14px; font-size:.78rem; color:var(--sub);}
+  #guideBtns{display:flex; flex-direction:column; gap:10px; margin-top:18px;}
+  .guide-bigbtn{width:100%; padding:15px; font-size:1.05rem; font-weight:800; border-radius:12px; background:var(--pink); color:#fff; border:none; cursor:pointer;}
+  .guide-subbtn{width:100%; padding:13px; font-size:.95rem; font-weight:700; border-radius:12px; background:rgba(255,255,255,.06); color:var(--text); border:1px solid var(--border); cursor:pointer;}
+  .guide-exit{display:block; margin:16px auto 0; background:none; border:none; color:var(--sub); font-size:.72rem; cursor:pointer; text-decoration:underline;}
+  #guideBar{display:none; width:100%; max-width:980px; flex:none; align-items:center; gap:10px; padding:7px 10px; border:1px solid var(--border); border-radius:12px; background:var(--panel);}
+  #guideBar .gphase{font-weight:800; font-size:.85rem; white-space:nowrap;}
+  #guideBar .gtrack{flex:1; height:8px; border-radius:4px; background:rgba(255,255,255,.14); overflow:hidden;}
+  #guideBar .gfill{display:block; height:100%; width:100%; background:var(--blue);}
+  #guideBar.task .gfill{background:var(--pink);}
+  #guideBar .gtime{font-size:.8rem; color:var(--sub); font-variant-numeric:tabular-nums; white-space:nowrap;}
+  #guideBarBtn{font-weight:800; white-space:nowrap;}
+  #guideBar.task #guideBarBtn{background:var(--pink); border-color:var(--pink); color:#fff;}
+  #guideBarBtn.sure{background:#fff !important; color:var(--pink) !important;}
+  #guideBarExit{margin:0; white-space:nowrap;}
   .seg button:disabled{opacity:.4; cursor:default; box-shadow:none;}
   @media (max-width: 640px){
     body{padding:6px; gap:6px;}
@@ -251,6 +277,14 @@
       <button id="menuBtn" class="btn" aria-label="メニュー（実験ログ）">⋮</button>
   </div>
 </header>
+
+<div id="guideBar">
+  <span class="gphase" id="guideBarPhase"></span>
+  <span class="gtrack"><span class="gfill" id="guideBarFill"></span></span>
+  <span class="gtime" id="guideBarTime"></span>
+  <button id="guideBarBtn" class="btn" type="button"></button>
+  <button id="guideBarExit" class="guide-exit" type="button">実験者用</button>
+</div>
 
 <section class="panel diagram-panel">
   <div id="status">待機中</div>
@@ -436,7 +470,8 @@
     </div>
     <p class="help" id="setupNote" style="margin-top:8px"></p>
     <div class="seg" style="margin-top:12px">
-      <button id="setupApplyBtn" class="btn primary">設定して閉じる</button>
+      <button id="setupGuideBtn" class="btn primary">参加者ガイドを開始</button>
+      <button id="setupApplyBtn" class="btn">設定して閉じる</button>
       <button id="setupStartBtn" class="btn">設定してログ開始</button>
       <button id="setupFormBtn" class="btn">アンケートを開く（ID自動入力）</button>
       <button id="setupCloseBtn" class="btn">閉じる</button>
@@ -460,6 +495,16 @@
       <button id="idCopyFormBtn" class="btn">フォームを開く</button>
       <button id="idCopyCloseBtn" class="btn">閉じる</button>
     </div>
+  </div>
+</div>
+
+<div id="guideOverlay">
+  <div class="guide-card">
+    <div class="guide-steps" id="guideSteps"></div>
+    <h2 class="guide-title" id="guideTitle"></h2>
+    <div class="guide-text" id="guideText"></div>
+    <div id="guideBtns"></div>
+    <button id="guideExitBtn" class="guide-exit" type="button">実験者用：ガイドを終了</button>
   </div>
 </div>
 
@@ -2181,6 +2226,7 @@ $("#logOverlay").addEventListener("click", e => { if(e.target === e.currentTarge
    起動時に参加者ID・提示順序・条件を設定すると、生成モードが自動で切り替わる。
    1回目のログ保存後、2回目用にモードを切り替えて自動で再表示する。 */
 let setupOrder = "AB", setupRound = 1, setupUsed = false;
+let guideActive = false; // 参加者ガイド実行中（保存時の自動再表示・ID画面を止める）
 /* 参加者IDは自動採番。番号は記録が終わったときにだけ確定する。
    1回目の記録が終わると次の番号を消費してその参加者の番号になり、
    2回目の記録は同じ番号を使う。2回目が終わると番号の紐付けが外れ、
@@ -2242,6 +2288,7 @@ function applySetup(){
 function openSetup(){ renderSetup(); $("#setupOverlay").style.display = "flex"; }
 function closeSetup(){ $("#setupOverlay").style.display = "none"; }
 function onLogSavedForSetup(){
+  if(guideActive) return; // ガイド中はガイド側が回とモードを進める
   if(!setupUsed) return;
   if(setupRound === 1){ setupRound = 2; applySetup(); openSetup(); return; }
   /* 2回目まで終わったら条件を1回目に戻す（番号の進行は保存時の確定に任せる）。 */
@@ -2265,6 +2312,7 @@ function openFormWithPid(){
    セットアップが開いた状態で待っている。 */
 let lastSavedPid = "";
 function showIdCopyScreen(pid, meta){
+  if(guideActive) return; // ガイド中はアンケート案内画面が代わりになる
   lastSavedPid = pid || "";
   const input = $("#idCopyValue"); if(input) input.value = lastSavedPid;
   const m = $("#idCopyMeta"); if(m) m.textContent = meta || "";
@@ -2304,6 +2352,181 @@ $("#setupHideNext").addEventListener("change", e => { try{ localStorage.setItem(
 $("#setupDevMode").addEventListener("change", e => { devMode = e.target.checked; renderSetup(); });
 renderSetup();
 try{ if(localStorage.getItem("phraiseHideSetup") !== "1") openSetup(); }catch(e){ openSetup(); }
+
+/* ================= 参加者ガイド =================
+   実験者用セットアップのあと、参加者を「事前アンケート → 1回目（練習＋本番）
+   → アンケート → 2回目（練習＋本番）→ アンケート → 終了後アンケート」まで
+   誘導する。条件名（生成あり／なし、A／B）は参加者画面に出さず、
+   「1回目」「2回目」とだけ表示する。練習はログに含めず、本番の「完成」で
+   ログ保存＋自動送信まで自動で行うので、実験者のメニュー操作は要らない。
+   採番は従来通り保存時に確定する（setupRound を各回の開始時に合わせる）。 */
+const GUIDE_PRACTICE_SEC = 120, GUIDE_TASK_SEC = 300;
+const GUIDE_STEPS = ["事前", "1回目", "アンケート", "2回目", "アンケート", "終了後"];
+let guideRound = 1, guidePid = "", guideTimer = null, guideDeadline = 0, guideTotalSec = 0;
+let guideBarBtnAction = null;
+function guideRenderSteps(current){
+  $("#guideSteps").innerHTML = GUIDE_STEPS.map((label, i) =>
+    '<div class="guide-step' + (i === current ? " on" : i < current ? " done" : "") + '">' +
+    '<span class="dot"></span><span>' + label + "</span></div>").join("");
+}
+function guideShow(step, title, html, buttons){
+  guideRenderSteps(step);
+  $("#guideTitle").textContent = title;
+  $("#guideText").innerHTML = html;
+  const box = $("#guideBtns"); box.innerHTML = "";
+  buttons.forEach(b => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = b.primary ? "guide-bigbtn" : "guide-subbtn";
+    btn.textContent = b.label;
+    onTap(btn, b.onClick);
+    box.appendChild(btn);
+  });
+  resetGuideExit();
+  $("#guideOverlay").style.display = "flex";
+}
+function guideHide(){ $("#guideOverlay").style.display = "none"; }
+function guideStopTimer(){ if(guideTimer){ clearInterval(guideTimer); guideTimer = null; } }
+function guideStartTimer(seconds, onTimeout){
+  guideStopTimer();
+  guideTotalSec = seconds;
+  guideDeadline = Date.now() + seconds * 1000;
+  const tick = () => {
+    const remainMs = Math.max(0, guideDeadline - Date.now());
+    const remainSec = Math.ceil(remainMs / 1000);
+    $("#guideBarTime").textContent = "残り" + Math.floor(remainSec / 60) + ":" + String(remainSec % 60).padStart(2, "0");
+    $("#guideBarFill").style.width = (remainMs / (guideTotalSec * 1000) * 100) + "%";
+    if(remainMs <= 0){ guideStopTimer(); if(onTimeout) onTimeout(); }
+  };
+  tick();
+  guideTimer = setInterval(tick, 250);
+}
+function guideBarShow(phase, isTask){
+  const bar = $("#guideBar");
+  bar.style.display = "flex";
+  bar.classList.toggle("task", !!isTask);
+  $("#guideBarPhase").textContent = phase;
+  $("#guideBarBtn").classList.remove("sure");
+  resetGuideExit();
+}
+function guideBarHide(){ guideStopTimer(); $("#guideBar").style.display = "none"; guideBarBtnAction = null; }
+/* 誤タップで試行が終わらないよう、2回押しで確定する（ALL CLEARのSURE?と同じ方式） */
+function guideSureAction(label, sureLabel, action){
+  let armed = false, armTimer = null;
+  return () => {
+    const btn = $("#guideBarBtn");
+    if(!armed){
+      armed = true; btn.textContent = sureLabel; btn.classList.add("sure");
+      armTimer = setTimeout(() => { armed = false; btn.textContent = label; btn.classList.remove("sure"); }, 3000);
+      return;
+    }
+    clearTimeout(armTimer); action();
+  };
+}
+let guideExitArmed = false, guideExitTimer = null;
+function resetGuideExit(){
+  guideExitArmed = false; clearTimeout(guideExitTimer);
+  $("#guideExitBtn").textContent = "実験者用：ガイドを終了";
+  $("#guideBarExit").textContent = "実験者用";
+}
+function guideExitTap(){
+  if(!guideExitArmed){
+    guideExitArmed = true;
+    $("#guideExitBtn").textContent = "本当にガイドを終了しますか？（もう一度押す）";
+    $("#guideBarExit").textContent = "本当に終了？";
+    guideExitTimer = setTimeout(resetGuideExit, 3000);
+    return;
+  }
+  clearTimeout(guideExitTimer);
+  exitGuide(); openSetup();
+}
+function startGuide(){
+  if(trial) return; // 記録中は開始しない（手動運用の途中と混ざるため）
+  guideActive = true;
+  guideRound = 1; guidePid = "";
+  setupRound = 1; setupUsed = true;
+  clearAllRecordings();
+  $("#keyClearBtn").click();
+  closeSetup();
+  guideWelcome();
+}
+function exitGuide(){
+  guideActive = false;
+  guideBarHide(); guideHide();
+  /* 記録中に抜けた場合は setupRound を残し、手動保存でも採番が合うようにする */
+  if(!trial) setupRound = 1;
+  renderSetup();
+}
+function guideWelcome(){
+  guideShow(0, "実験の流れ",
+    "作曲アプリを<b>2回</b>使ってもらいます。1回ごとに、練習のあと本番で気に入ったループを1つ作ってください。合間にアンケートがあります。<br>まずは事前アンケートに答えてください。",
+    [
+      {label:"事前アンケートを開く", primary:true, onClick:() => openFormWithPid()},
+      {label:"回答が終わったら次へ", onClick:() => guidePracticeIntro(1)}
+    ]);
+}
+function guidePracticeIntro(round){
+  guideRound = round; setupRound = round; applySetup(); // この回の生成モードに切り替える
+  guideShow(round === 1 ? 1 : 3, round + "回目：まず練習です",
+    "2分間、自由に触ってみてください。<br>鍵盤を押すとフレーズができます。ドラムや音色も試して大丈夫です。",
+    [{label:"練習を始める", primary:true, onClick:() => guidePractice(round)}]);
+}
+function guidePractice(round){
+  guideHide(); ensureAudio();
+  guideBarShow(round + "回目 練習中", false);
+  $("#guideBarBtn").textContent = "練習を終わる";
+  guideBarBtnAction = () => guideEndPractice(round);
+  guideStartTimer(GUIDE_PRACTICE_SEC, () => guideEndPractice(round));
+}
+function guideEndPractice(round){
+  guideBarHide();
+  $("#keyClearBtn").click(); // 練習の押下を消して本番を始める（進行表通り）
+  guideTaskIntro(round);
+}
+function guideTaskIntro(round){
+  guideShow(round === 1 ? 1 : 3, round + "回目：本番です",
+    "気に入ったループを1つ作ってください。目安は5分です。<br>できたら画面上部の「完成」を押してください。",
+    [{label:"始める", primary:true, onClick:() => guideTask(round)}]);
+}
+function guideTask(round){
+  guideHide(); ensureAudio();
+  setupRound = round; applySetup();
+  guidePid = displayPid(); // 保存で確定するID（1回目は次の番号、2回目は同じ番号）
+  if(!trial) $("#logStartBtn").click();
+  guideBarShow(round + "回目 本番", true);
+  $("#guideBarBtn").textContent = "完成";
+  guideBarBtnAction = guideSureAction("完成", "本当に完成？", () => guideFinishTask(round));
+  guideStartTimer(GUIDE_TASK_SEC, () => {
+    $("#guideBarTime").textContent = "時間になりました";
+  });
+}
+function guideFinishTask(round){
+  guideBarHide();
+  if(trial) $("#logEndBtn").click(); // 保存＋自動送信（ID画面とセットアップ再表示はガイド中は止まる）
+  guideSurvey(round);
+}
+function guideSurvey(round){
+  guideShow(round === 1 ? 2 : 4, "アンケートに答えてください",
+    "フォームのタブに戻って、次のセクションへ進んでください。<br>" +
+    "<b>「条件別アンケート（" + round + "回目）」</b>と<b>「負担（" + round + "回目）」</b>です。<br>" +
+    "まだ送信はしないでください。",
+    [{label:"回答したら次へ", primary:true, onClick:() => round === 1 ? guidePracticeIntro(2) : guideFinalSurvey()}]);
+}
+function guideFinalSurvey(){
+  guideShow(5, "最後のアンケートです",
+    "フォームのタブに戻って、終了後のアンケートに答えてください。<br>終わったら、フォームの<b>送信ボタン</b>を押してください。",
+    [{label:"送信したら次へ", primary:true, onClick:guideDone}]);
+}
+function guideDone(){
+  guideShow(6, "お疲れさまでした",
+    "実験は以上です。実験者に声をかけてください。" +
+    '<div class="guide-exp">実験者用：参加者ID ' + guidePid + "／2回分のログ保存済み</div>",
+    [{label:"次の参加者へ（セットアップに戻る）", onClick:() => { exitGuide(); openSetup(); }}]);
+}
+onTap($("#guideBarBtn"), () => { if(guideBarBtnAction) guideBarBtnAction(); });
+onTap($("#guideExitBtn"), guideExitTap);
+onTap($("#guideBarExit"), guideExitTap);
+onTap($("#setupGuideBtn"), startGuide);
 
 /* ================= スナップショット（パラメータ一式の保存・呼び出し） =================
    スロットは4つ。保存はメモリ内のみで localStorage は使わない（リロードで消える。
