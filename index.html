@@ -157,7 +157,7 @@
   .header-row{display:flex; justify-content:space-between; align-items:center; gap:12px; width:100%; flex-wrap:wrap;}
   .header-btns{margin-right:auto;}
   #menuBtn{width:42px; height:42px; padding:0; flex:none; display:flex; align-items:center; justify-content:center; font-size:22px; line-height:1; border-radius:10px;}
-  #themeBtn{height:42px; padding:0 12px; flex:none; display:flex; align-items:center; justify-content:center; font-size:.82rem; border-radius:10px; white-space:nowrap;}
+  #themeBtn{width:42px; height:42px; padding:0; flex:none; display:flex; align-items:center; justify-content:center; font-size:19px; line-height:1; border-radius:10px;}
   .tabbar{display:flex; gap:8px; justify-content:center; width:100%; max-width:980px; padding:0 16px; padding-bottom:env(safe-area-inset-bottom, 0px); flex:none;}
   .tabbtn{flex:1 1 0; max-width:190px; min-width:0; padding:13px 0 9px; font-size:1rem; font-weight:700; letter-spacing:.14em; background:var(--tab-bg); color:var(--sub); border:1px solid var(--border); border-top:none; border-radius:0 0 12px 12px; cursor:pointer; box-shadow:var(--tab-shadow);}
   .tabbtn.active{color:var(--text); border-color:var(--pink); background:rgba(255,42,109,.22); transform:translateY(4px); padding-bottom:12px;}
@@ -321,7 +321,7 @@
         <button id="keyClearBtn" class="btn">KEY CLEAR</button>
         <button id="regenBtn" class="btn primary">↻ 再生成</button>
       </div>
-      <button id="themeBtn" class="btn" type="button" aria-label="ライト／ダーク切替">☾ ダーク</button>
+      <button id="themeBtn" class="btn" type="button" aria-label="ライト／ダーク切替">☾</button>
       <button id="menuBtn" class="btn" aria-label="メニュー（実験ログ）">⋮</button>
   </div>
 </header>
@@ -2431,7 +2431,7 @@ onTap($("#setupPidResetBtn"), () => {
 });
 /* ライト／ダーク切替。選択は端末に覚えて次回も同じテーマで開く（初期値はライト） */
 function syncThemeBtn(){
-  $("#themeBtn").textContent = document.documentElement.dataset.theme === "dark" ? "☀ ライト" : "☾ ダーク";
+  $("#themeBtn").textContent = document.documentElement.dataset.theme === "dark" ? "☀" : "☾";
 }
 onTap($("#themeBtn"), () => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
@@ -2501,6 +2501,9 @@ function guideBarShow(phase, isTask){
   bar.style.display = "flex";
   bar.classList.toggle("task", !!isTask);
   $("#guideBarPhase").textContent = phase;
+  bar.querySelector(".gtrack").style.display = "";
+  $("#guideBarTime").style.display = "";
+  $("#guideBarBtn").style.display = "";
   $("#guideBarBtn").classList.remove("sure");
   resetGuideExit();
 }
@@ -2640,9 +2643,25 @@ function guideFinalSurvey(){
 }
 function guideDone(){
   guideShow(6, "お疲れさまでした",
-    "実験は以上です。実験者に声をかけてください。" +
+    "実験は以上です。実験者に声をかけてください。<br>そのまま自由に遊んでも大丈夫です。" +
     '<div class="guide-exp">開発者用：参加者ID ' + guidePid + "／2回分のログ保存済み</div>",
-    [{label:"次の参加者へ", onClick:() => startGuide()}]);
+    [
+      {label:"自由に遊ぶ", primary:true, onClick:guideFreePlay},
+      {label:"次の参加者へ", onClick:() => startGuide()}
+    ]);
+}
+/* 終了後のフリー演奏：ガイドは終わるが、条件が分かる要素は隠したままにする。
+   実験者はバーの「開発者用」（2回押し）からセットアップに戻れる。 */
+function guideFreePlay(){
+  guideHide();
+  const bar = $("#guideBar");
+  bar.style.display = "flex";
+  bar.classList.remove("task");
+  $("#guideBarPhase").textContent = "お疲れさまでした。自由に遊んでください";
+  bar.querySelector(".gtrack").style.display = "none";
+  $("#guideBarTime").style.display = "none";
+  $("#guideBarBtn").style.display = "none";
+  resetGuideExit();
 }
 onTap($("#guideBarBtn"), () => { if(guideBarBtnAction) guideBarBtnAction(); });
 onTap($("#guideExitBtn"), guideExitTap);
