@@ -53,6 +53,13 @@
   .knob .pointer::before{content:""; position:absolute; left:50%; top:4px; width:3px; height:16px; border-radius:2px; transform:translateX(-50%); background:var(--blue); box-shadow:0 0 6px rgba(5,217,232,.8);}
   .knob-wrap .kname{font-size:.62rem; letter-spacing:1px; color:var(--sub); text-transform:uppercase; text-align:center;}
   .knob-wrap .kval{font-size:.72rem; color:var(--text); font-variant-numeric:tabular-nums;}
+  /* マスターボリュームは他パートの音量と見分けられるよう、一回り大きくピンクにして区切り線で分ける */
+  #globalKnobs{align-items:flex-end;}
+  .knob-wrap.knob-master{width:80px; padding-right:14px; border-right:1px solid var(--border);}
+  .knob-master .knob{width:68px; height:68px; border:2px solid var(--pink); box-shadow:0 0 0 4px rgba(255,42,109,.14), 0 0 18px rgba(255,42,109,.35), 0 4px 10px rgba(0,0,0,.5);}
+  .knob-master .knob .pointer::before{top:5px; width:4px; height:21px; background:var(--pink); box-shadow:0 0 8px rgba(255,42,109,.9);}
+  .knob-master .kname{color:var(--pink); font-weight:800; letter-spacing:2px; font-size:.68rem;}
+  .knob-master .kval{font-weight:700; font-size:.8rem;}
   .center-row{display:flex; flex-direction:column; flex-wrap:nowrap; gap:10px; align-items:center; justify-content:flex-start;}
   .info{align-items:flex-start; text-align:left; flex:1; min-width:240px; max-width:430px;}
   /* 遷移図は画面の高さに応じて縮め、タブ領域（鍵盤など）が潰れない余地を確保する。
@@ -189,6 +196,8 @@
     .sbox .knobs{gap:8px;}
     .knob-wrap{width:56px;}
     .knob{width:46px; height:46px;}
+    .knob-wrap.knob-master{width:70px; padding-right:10px;}
+    .knob-master .knob{width:58px; height:58px;}
     .drum-row{gap:8px; justify-content:center;}
     .drum-col{width:calc(50% - 6px); max-width:170px;}
     .pad{height:92px; padding-top:5px;}
@@ -340,7 +349,7 @@
       <button class="btn snap-btn" data-snap="2">3</button>
       <button class="btn snap-btn" data-snap="3">4</button>
     </div>
-    <p class="help">通常はタップで呼び出し（緑色＝保存済み）。保存モードONでタップすると現在値で保存（上書き）します。対象は音色・BPM・キー・刻み・小節数・スウィング・スケール補正・ドラム（打数とパッド位置）・ベース（ON/OFFと音量）です。生成モード（実験条件）は含まれません。保存はメモリ内のみで、リロードすると消えます。</p>
+    <p class="help">通常はタップで呼び出し（緑色＝保存済み）。保存モードONでタップすると現在値で保存（上書き）します。対象は音色・BPM・キー・刻み・小節数・スウィング・スケール補正・各パートの音量・ドラム（打数とパッド位置）・ベースON/OFFです。生成モード（実験条件）は含まれません。保存はメモリ内のみで、リロードすると消えます。</p>
   </div>
   <p class="help" style="margin-top:10px">使い方（鍵盤）：発音は16分音符にクオンタイズ。REC ON中は押していた区間がループに記録されます（消去はKEY CLEARボタン）。PCキー：Z=C4からピアノ配列（白鍵はZ X C V B N M ,、黒鍵はS D G H J）。HOLD ONでは、タップした鍵盤は離しても鳴り続け、もう一度タップすると止まります（KEY CLEARでも全部止まります）。ヘッダーの「▶ 再生／■ 停止」ボタンでも開始・停止ができます（停止しても録音やHOLDは消えません。再開はループの先頭から）。</p>
   <p class="help" style="margin-top:4px">使い方（ドラム）：パッド上の円を上下ドラッグで打数（1〜16）。パッドは押したタイミングが起点、位置で音量（上）とローパス（左右）が変わります。REC ON中は触っていた区間と実際に鳴った音が記録され、そのまま再生されます。消去は、パッドを2本指でダブルタップするとそのパートのみ、パッド下のALL CLEARでは全パートの録音をまとめて消去できます（1回目で「SURE?」になり、3秒以内にもう一度押すと消去されます）。キーボードの1〜4キーでも各パッド（キック／スネア／ハット／パーカッション）を右上＝音量最大・フィルタ全開の状態で押せます。REC ON中は、最初に鍵盤／パッドを押したタイミングを1拍目としてメトロノーム（4分の拍頭のみ）が鳴ります。</p>
@@ -478,7 +487,7 @@ const params = {
   bpm:120, bars:2, division:8, keyRoot:0, waveform:"sawtooth",
   cutoff:3200, resonance:8, attack:0.01, decay:0.12, sustain:0, release:0.18,
   volume:0.8, quantize:true, genMode:"markov", swing:0, drumVol:0.9, drumTone:6000,
-  bassOn:true, bassVol:0.6,
+  bassOn:true, bassVol:0.6, leadVol:1,
   unison:2, detune:8, reverbMix:0, reverbDecay:1.8,
   delayMix:0.17, delayTime:0.375, delayTimeMode:"note", delayTimeNote:8, delayTimeMod:"dotted", delayFeedback:0.23
 };
@@ -545,6 +554,7 @@ function drumToneFreq(toneX){
 const drumBuffers = {};
 let drumBus = null;
 let bassBus = null; // ベース専用バス（音量は params.bassVol）
+let leadBus = null; // リード専用バス（音量は params.leadVol）
 const drumChains = {}; // id -> {filter, gain}（パッド位置で個別に操作）
 const drumsActive = () => DRUM_DEFS.some(d => drumState[d.id].liveHeld || drumRec[d.id].has);
 function base64ToArrayBuffer(b64){
@@ -769,6 +779,12 @@ function ensureAudio(){
   // Bass: 専用バス -> master（音量は Bass Vol ノブ）
   bassBus = audioCtx.createGain(); bassBus.gain.value = params.bassVol;
   bassBus.connect(masterGain);
+  // Lead: ボイス -> leadBus（Lead Vol） -> master。Delay/Reverbへの送りも
+  // leadBusから取るので、Lead Volを下げると反響・残響の送り量も一緒に下がる
+  leadBus = audioCtx.createGain(); leadBus.gain.value = params.leadVol;
+  leadBus.connect(masterGain);
+  leadBus.connect(reverbSend);
+  leadBus.connect(delaySend);
   DRUM_DEFS.forEach(d => {
     const filter = audioCtx.createBiquadFilter();
     filter.type = "lowpass"; filter.frequency.value = drumToneFreq(drumState[d.id].toneX);
@@ -807,6 +823,7 @@ function applyLiveParams(){
   if(delayFeedback) delayFeedback.gain.value = params.delayFeedback;
   if(drumBus) drumBus.gain.value = params.drumVol;
   if(bassBus) bassBus.gain.value = params.bassVol;
+  if(leadBus) leadBus.gain.value = params.leadVol;
 }
 function playNote(midi, time, dur){
   const voices = Math.max(1, Math.round(params.unison));
@@ -838,9 +855,7 @@ function playNote(midi, time, dur){
   gain.gain.setValueAtTime(s, relStart);
   gain.gain.linearRampToValueAtTime(0, relStart + r);
   filter.connect(gain);
-  gain.connect(masterGain);
-  if(reverbSend) gain.connect(reverbSend);
-  if(delaySend) gain.connect(delaySend);
+  gain.connect(leadBus || masterGain); // Delay/Reverbへの送りはleadBus側でまとめて取る
   // Cleanup: each note creates its own filter/gain/oscillators and connects
   // them into the live master chain. Without disconnecting
   // after the oscillators stop, those nodes stay in the audio graph, so a
@@ -1460,7 +1475,8 @@ const KNOB_DEFS = [
   {key:"delayFeedback", name:"DelayFB", min:0, max:0.8, fmt:v => Math.round(v * 100) + "%", box:"#synthGrid"},
   {key:"reverbMix",name:"Reverb",   min:0,    max:1,    fmt:v => Math.round(v * 100) + "%", box:"#synthGrid"},
   {key:"swing",    name:"Swing",    min:0,    max:75,   fmt:v => v <= 50 ? "OFF" : Math.round(v) + "%", box:"#synthGrid"},
-  {key:"volume",   name:"Volume",   min:0,    max:1,    fmt:v => Math.round(v * 100) + "%", box:"#globalKnobs"},
+  {key:"volume",   name:"MASTER",   min:0,    max:1,    fmt:v => Math.round(v * 100) + "%", box:"#globalKnobs", master:true},
+  {key:"leadVol",  name:"Lead Vol", min:0,    max:1,    fmt:v => Math.round(v * 100) + "%", box:"#globalKnobs"},
   {key:"drumVol",  name:"Drum Vol", min:0,    max:1,    fmt:v => Math.round(v * 100) + "%", box:"#globalKnobs"},
   {key:"bassVol",  name:"Bass Vol", min:0,    max:1,    fmt:v => Math.round(v * 100) + "%", box:"#globalKnobs"},
 ];
@@ -1472,6 +1488,7 @@ function buildKnobs(){
   KNOB_DEFS.forEach(def => {
     const box = $(def.box || "#synthGrid");
     const wrap = document.createElement("div"); wrap.className = "knob-wrap";
+    if(def.master) wrap.classList.add("knob-master"); // マスターだけ大きくピンクに差別化
     wrap.innerHTML = '<div class="knob"><div class="pointer"></div></div>' +
       '<div class="kname">' + def.name + '</div><div class="kval"></div>';
     const knob = wrap.querySelector(".knob"), ptr = wrap.querySelector(".pointer"), val = wrap.querySelector(".kval");
@@ -2294,7 +2311,7 @@ try{ if(localStorage.getItem("phraiseHideSetup") !== "1") openSetup(); }catch(e)
    含めないもの：生成モード genMode（実験条件なので実験者が管理し、スナップショットで
    変わってはいけない）、参加者ID・実験ログの状態、演奏状態（押下音・HOLD・録音データ） */
 const SNAP_PARAM_KEYS = ["bpm","bars","division","keyRoot","waveform","quantize","swing",
-  "unison","detune","cutoff","resonance","volume","drumVol","bassOn","bassVol",
+  "unison","detune","cutoff","resonance","volume","leadVol","drumVol","bassOn","bassVol",
   "reverbMix","reverbDecay","delayMix","delayTime","delayTimeMode","delayTimeNote","delayTimeMod","delayFeedback"];
 const snapshots = [null, null, null, null];
 let snapSaveMode = false;
