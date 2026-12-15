@@ -1489,22 +1489,33 @@ $("#logStartBtn").addEventListener("click", () => {
   $("#logStartBtn").disabled = true; $("#logEndBtn").disabled = false;
   $("#logStatus").textContent = "記録中： " + trial.participantId + "（条件 " + (params.genMode === "markov" ? "A 生成あり" : "B 生成なし") + "）";
 });
-/* 実験ログの自動送信：保存時に同じJSONをGoogle Apps ScriptへPOSTし、
+/* 実験ログの自動送信：保存時にJSONをGoogle Apps ScriptへPOSTし、
    所有者のGoogleドライブ「Phraise実験ログ」フォルダに保存する。
-   送信に失敗しても端末へのダウンロードは済んでいるのでデータは残る。 */
+   端末へのダウンロードは、送信に失敗したときの保険としてだけ行う。 */
 const LOG_UPLOAD_URL = "https://script.google.com/macros/s/AKfycbx1Ya0zCPVk3rsF8Qrut3G1ePW9g0D28Ur-8fTQscF38phovgMzHHgEIWrHZq_2su1Z/exec";
 /* 合言葉（共有シークレット）はページ内に置かない。受け取り側のApps Scriptは
    合言葉の照合ではなく、ペイロードの形式・サイズ検証で受付を制御すること。
    （以前ページ内に置いていた合言葉は、公開ソースから誰でも読めるため廃止した） */
+function downloadLogJson(out){
+  const blob = new Blob([JSON.stringify(out, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "log_" + out.participantId + "_" + out.condition + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
 function uploadLogJson(out){
   const st = $("#logStatus");
-  if(!LOG_UPLOAD_URL){ if(st) st.textContent = "保存しました"; return; }
+  if(!LOG_UPLOAD_URL){ downloadLogJson(out); if(st) st.textContent = "保存しました（端末にダウンロード）"; return; }
   if(st) st.textContent = "保存しました（送信中…）";
   const payload = Object.assign({}, out);
   fetch(LOG_UPLOAD_URL, {method:"POST", body: JSON.stringify(payload), headers:{"Content-Type":"text/plain;charset=utf-8"}})
     .then(r => r.json())
-    .then(res => { if(st) st.textContent = (res && res.ok) ? "保存しました（自動送信済み）" : "保存しました（送信できませんでした：端末のファイルをご確認ください）"; })
-    .catch(() => { if(st) st.textContent = "保存しました（送信できませんでした：端末のファイルをご確認ください）"; });
+    .then(res => {
+      if(res && res.ok){ if(st) st.textContent = "保存しました（自動送信済み）"; }
+      else { downloadLogJson(out); if(st) st.textContent = "保存しました（送信できませんでした：端末にダウンロードしました）"; }
+    })
+    .catch(() => { downloadLogJson(out); if(st) st.textContent = "保存しました（送信できませんでした：端末にダウンロードしました）"; });
 }
 $("#logEndBtn").addEventListener("click", () => {
   if(!trial) return;
@@ -1525,12 +1536,6 @@ $("#logEndBtn").addEventListener("click", () => {
     finalSequence: sequence.slice(),
     finalParams: finalParamsSnapshot()
   };
-  const blob = new Blob([JSON.stringify(out, null, 2)], {type:"application/json"});
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "log_" + out.participantId + "_" + out.condition + ".json";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   trial = null;
   $("#logStartBtn").disabled = false; $("#logEndBtn").disabled = true;
   uploadLogJson(out);
