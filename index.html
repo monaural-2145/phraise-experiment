@@ -2655,7 +2655,10 @@ onTap($("#setupGuideBtn"), startGuide);
 const TUT_STEPS = [
   {tab:"lead", sub:"key", target:"#keyboard", pos:"top",
    title:"鍵盤を押すとフレーズが鳴ります",
-   body:"鍵盤を押している間、押した音でフレーズが繰り返し再生されます。いくつか同時に押すと、使える音の種類が増えます。<br>HOLDを押すと離しても音が残り、KEY CLEARで全部消せます。"},
+   body:"鍵盤を押している間、押した音でフレーズが繰り返し再生されます。いくつか同時に押すと、使える音の種類が増えます。"},
+  {tab:"lead", sub:"key", target:"#holdBtn", pos:"bottom",
+   title:"HOLDで音を固定",
+   body:"HOLDをONにすると、鍵盤をタップするだけで音が残り続けます。もう一度タップするとその音だけ止まります。<br>音を残したままドラムや音色を触れるので便利です。全部消すときはKEY CLEARを押してください。"},
   {target:".diagram-panel", pos:"bottom",
    title:"上の図",
    body:"押した音と、フレーズの流れが図で見えます。"},
