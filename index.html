@@ -2507,7 +2507,7 @@ function guideFinishTask(round){
 function guideSurvey(round){
   guideShow(round === 1 ? 2 : 4, "アンケートに答えてください",
     "フォームのタブに戻って、次のセクションへ進んでください。<br>" +
-    "<b>「条件別アンケート（" + round + "回目）」</b>と<b>「負担（" + round + "回目）」</b>です。<br>" +
+    "<b>「条件別アンケート（" + round + "回目）」</b>と<b>「作業中の負担について（" + round + "回目）」</b>です。<br>" +
     "まだ送信はしないでください。",
     [{label:"回答したら次へ", primary:true, onClick:() => round === 1 ? guidePracticeIntro(2) : guideFinalSurvey()}]);
 }
