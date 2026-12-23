@@ -136,7 +136,12 @@
   .drum-vol-row label{font-size:.68rem; letter-spacing:1.5px; color:var(--sub); text-transform:uppercase; white-space:nowrap;}
   .drum-vol-row input[type="range"]{flex:1; accent-color:#ff2a6d; height:32px; min-width:0;}
   .drum-vol-row span{font-size:.8rem; font-variant-numeric:tabular-nums; min-width:40px; text-align:right;}
-  .pad .axis{position:absolute; font-size:.55rem; color:var(--sub); pointer-events:none;}
+  .pad .axis{position:absolute; font-size:.55rem; color:var(--sub); pointer-events:none; z-index:1;}
+  .pad .pad-name{position:absolute; top:4px; left:7px; font-size:.62rem; font-weight:700; letter-spacing:.12em; color:var(--sub); opacity:.75; pointer-events:none; z-index:1;}
+  .pad .axis-l{left:6px; bottom:4px;}
+  .pad .axis-r{right:6px; bottom:4px;}
+  .pad .axis-vol{right:6px; top:4px;}
+  .wheel .wheel-unit{font-size:10px; fill:var(--sub); font-weight:400;}
   #gridDots{display:flex; gap:6px; justify-content:center; align-items:center; margin:4px 0 8px; flex-wrap:wrap;}
   #gridDots span{width:9px; height:9px; border-radius:50%; background:var(--dot);}
   #gridDots.mid{gap:4px;}
@@ -172,7 +177,8 @@
   #bpmEdit{flex:1; background:transparent; border:none; color:var(--text); font:inherit; text-align:center; outline:none; cursor:text;}
   .bpm-grip{cursor:ns-resize; touch-action:none; color:var(--sub); font-size:1rem; padding:2px 0 2px 6px; user-select:none; line-height:1;}
   #bpmVal{cursor:text; padding:0 2px;}
-  #recBtn.active{border-color:var(--pink); color:#fff; background:rgba(255,42,109,.55); box-shadow:0 0 10px rgba(255,42,109,.6);}
+  #recBtn{border-color:var(--pink); color:var(--pink); font-weight:700;}
+  #recBtn.active{border-color:var(--pink); color:#fff; background:rgba(255,42,109,.75); box-shadow:0 0 12px rgba(255,42,109,.7);}
   #playBtn.playing{border-color:var(--green); color:var(--green); box-shadow:0 0 8px rgba(0,255,159,.35);}
   #holdBtn.active{border-color:var(--blue); color:#fff; background:rgba(5,217,232,.40); box-shadow:0 0 10px rgba(5,217,232,.5);}
   .snap-btn{min-height:40px; min-width:44px; padding:8px 12px;}
@@ -233,16 +239,17 @@
   #guideBarBtn.sure{background:#fff !important; color:var(--pink) !important;}
   #guideBarExit{margin:0; white-space:nowrap;}
   /* チュートリアル（練習前のフロート説明） */
-  #tutOverlay{display:none; position:fixed; inset:0; z-index:65;}
+  #tutOverlay{display:none; position:fixed; inset:0; z-index:65; pointer-events:none;}
   #tutRing{position:absolute; border:3px solid var(--pink); border-radius:14px; box-shadow:0 0 0 9999px rgba(0,0,0,.62), 0 0 18px rgba(255,42,109,.8); pointer-events:none; transition:all .35s ease;}
-  #tutCard{position:absolute; left:50%; transform:translateX(-50%); width:min(92vw,460px); background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; box-shadow:0 12px 40px rgba(0,0,0,.6);}
+  #tutCard{pointer-events:auto; position:absolute; left:50%; transform:translateX(-50%); width:min(92vw,460px); background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; box-shadow:0 12px 40px rgba(0,0,0,.6);}
   #tutCard.pos-top{top:14px;}
   #tutCard.pos-bottom{bottom:86px;}
   #tutCard.pos-center{top:50%; transform:translate(-50%,-50%);}
   #tutStep{font-size:.72rem; color:var(--sub); text-align:center; margin-bottom:6px; letter-spacing:1px;}
   #tutTitle{font-size:1.1rem; font-weight:700; text-align:center; margin-bottom:8px;}
   #tutBody{font-size:.95rem; line-height:1.7; text-align:center;}
-  .tut-btns{display:flex; gap:10px; margin-top:16px;}
+  #tutStatus{min-height:1.4em; margin-top:10px; text-align:center; font-weight:700; color:var(--pink); font-size:.92rem;}
+  .tut-btns{display:flex; gap:10px; margin-top:10px;}
   .tut-btns .tut-skip{flex:0 0 auto; padding:13px 14px; font-size:.9rem; font-weight:700; border-radius:12px; background:none; color:var(--sub); border:1px solid var(--border); cursor:pointer;}
   .tut-btns .tut-back{flex:0 0 auto; padding:13px 16px; font-size:.95rem; font-weight:700; border-radius:12px; background:var(--btn-bg); color:var(--text); border:1px solid var(--border); cursor:pointer;}
   .tut-btns .tut-next{flex:1; padding:13px; font-size:1rem; font-weight:700; border-radius:12px; background:var(--pink); color:#fff; border:none; cursor:pointer;}
@@ -570,6 +577,7 @@
     <div id="tutStep"></div>
     <div id="tutTitle"></div>
     <div id="tutBody"></div>
+    <div id="tutStatus"></div>
     <div class="tut-btns">
       <button id="tutSkip" class="tut-skip" type="button">スキップ</button>
       <button id="tutBack" class="tut-back" type="button">戻る</button>
@@ -1309,6 +1317,7 @@ function noteOn(midi){
   const wasRunning = !!schedulerTimer;
   if(firstPress && !wasRunning) gridAnchor = null; // 新規グリッド＝この押下が原点（1拍目）
   physicalHeld.add(midi);
+  if(typeof tutNotify === "function") tutNotify("note", midi);
   manualStop = false; // 鍵盤を押したら手動停止は解除する（押下＝再生という従来の挙動を保つ）
   logEvent("noteOn", {midi});
   debugPush("noteOn " + noteName(midi) + "（押下中 " + physicalHeld.size + "音）");
@@ -1584,6 +1593,8 @@ $("#logEndBtn").addEventListener("click", () => {
     participantId: trial.participantId,
     condition: params.genMode === "markov" ? "generated" : "plain",
     order: setupOrder,
+    appVersion: "2026-12-23",
+    formVersion: "split",
     startedAt: trial.startedAt,
     endedAt: new Date().toISOString(),
     events: trial.events,
@@ -2013,9 +2024,14 @@ function renderWheel(id, activeStep){
     svg.appendChild(pc);
     els.playhead = pc;
     const t = document.createElementNS(NS, "text");
-    t.setAttribute("x", cx); t.setAttribute("y", cy + 9);
+    t.setAttribute("x", cx); t.setAttribute("y", cy + 4);
     t.textContent = st.density;
     svg.appendChild(t);
+    const u = document.createElementNS(NS, "text");
+    u.setAttribute("x", cx); u.setAttribute("y", cy + 20);
+    u.setAttribute("class", "wheel-unit");
+    u.textContent = "回/小節";
+    svg.appendChild(u);
   }
   // プレイヘッド: ルーパーのように、開始点（上）から16分ごとに1つずつ進む緑の輪。
   // パターンに無いステップでも光る。押した瞬間とループの頭で開始点にリセットされる
@@ -2056,6 +2072,7 @@ function drumPressStart(id){
   const wasRunning0 = !!schedulerTimer;
   if(firstPress && !wasRunning0) gridAnchor = null; // 新規グリッド＝この押下が原点（1拍目）
   st.liveHeld = true;
+  if(typeof tutNotify === "function") tutNotify("drum", id);
   manualStop = false; // パッドを押したら手動停止は解除する（鍵盤と同じ）
   if(audioCtx && !schedulerTimer){
     // 停止中の押下では、updateScheduler→startScheduler が即座に schedulerTick を回し、
@@ -2140,7 +2157,7 @@ function buildDrums(){
     const st = drumState[d.id];
     const col = document.createElement("div"); col.className = "drum-col";
     col.innerHTML = `
-      <div class="pad" role="button" aria-label="${d.name} パッド"><svg class="wheel" width="92" height="92" viewBox="0 0 100 100" aria-label="${d.name} 打数"></svg><span class="marker"></span></div>`;
+      <div class="pad" role="button" aria-label="${d.name} パッド"><span class="pad-name">${d.name}</span><span class="axis axis-vol">↑音量</span><svg class="wheel" width="92" height="92" viewBox="0 0 100 100" aria-label="${d.name} 打数"></svg><span class="axis axis-l">こもる</span><span class="axis axis-r">ひらく</span><span class="marker"></span></div>`;
     row.appendChild(col);
     const wheel = col.querySelector(".wheel"), pad = col.querySelector(".pad"), marker = col.querySelector(".marker");
     drumEls[d.id] = {svg: wheel, pad: pad, marker: marker};
@@ -2388,15 +2405,23 @@ function onLogSavedForSetup(){
   /* 2回目まで終わったら条件を1回目に戻す（番号の進行は保存時の確定に任せる）。 */
   setupRound = 1;
 }
-/* アンケートを参加者ID入りで開く：Googleフォームの事前回答リンク。
-   entry.604883125 が「参加者ID」欄。表示中のID（開発者モードならTEST）が入る。 */
-const FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSdfsQp1QU_ZNe7BEZdglvDuAo10dh8J6TbxCAih9qde_M8Olg/viewform";
-function openFormForPid(pid){
-  const url = FORM_URL + "?usp=pp_url&entry.604883125=" + encodeURIComponent(pid);
+/* アンケートは段階ごとに分離した4フォーム（2026-12-23）。
+   統合フォームの下書き確認ダイアログで迷う問題への対応。各フォームとも
+   参加者ID欄を事前入力して開き、回答したらその場で送信してもらう。
+   過去の統合フォーム回答は集計側で同じ形に変換して照合する。 */
+const FORMS = {
+  pre:    {url:"https://docs.google.com/forms/d/e/1FAIpQLSfKwxJPo6t-3Df3-xiJQ8oJEkNOBHCKpDIvPsuin_H9sVV39Q/viewform", entry:"1820169364"},
+  round1: {url:"https://docs.google.com/forms/d/e/1FAIpQLSdguFP4PVWGe4x-6DN1_HPY6Z-ofAB0C6jfieOyMTSATsA26Q/viewform", entry:"1372645697"},
+  round2: {url:"https://docs.google.com/forms/d/e/1FAIpQLSdk_UHaY8HiT4bs88FKoxVrUqFGoYQvjLnoqbbXCggJBCC6lQ/viewform", entry:"1762417486"},
+  final:  {url:"https://docs.google.com/forms/d/e/1FAIpQLSdYVZkJUWE5xrEoLPo9IwSd7p19NJ0-0rs5bcMiiZoWpcyQnQ/viewform", entry:"1070936756"}
+};
+function openFormForPid(pid, stage){
+  const f = FORMS[stage || "pre"];
+  const url = f.entry ? f.url + "?usp=pp_url&entry." + f.entry + "=" + encodeURIComponent(pid) : f.url;
   window.open(url, "_blank");
 }
-function openFormWithPid(){
-  openFormForPid(displayPid());
+function openFormWithPid(stage){
+  openFormForPid(displayPid(), stage);
 }
 /* ================= 記録終了時のIDコピー画面 =================
    ログ保存の直後に、確定した参加者IDを大きく表示する。ここからIDを
@@ -2442,7 +2467,7 @@ document.querySelectorAll(".setup-order").forEach(b => onTap(b, () => {
 document.querySelectorAll(".setup-round").forEach(b => onTap(b, () => { setupRound = Number(b.dataset.round); renderSetup(); }));
 onTap($("#setupApplyBtn"), () => { applySetup(); closeSetup(); });
 onTap($("#setupStartBtn"), () => { applySetup(); closeSetup(); if(!trial) $("#logStartBtn").click(); });
-onTap($("#setupFormBtn"), () => { openFormWithPid(); });
+onTap($("#setupFormBtn"), () => { openFormWithPid(setupRound === 2 ? "round2" : "round1"); });
 /* 参加者ID・順序の振り直し（同じ端末で別の人がやるとき用）。2回押し確認。 */
 let pidResetArmed = false, pidResetTimer = null;
 onTap($("#setupPidResetBtn"), () => {
@@ -2607,9 +2632,9 @@ function exitGuide(){
 }
 function guideWelcome(){
   guideShow(0, "実験の流れ",
-    "作曲アプリを<b>2回</b>使ってもらいます。1回目は練習をしてから本番で気に入ったループを1つ作ってください。2回目はそのまま本番です。合間にアンケートがあります。<br>アンケートではGoogleアカウントへのログインが必要です。途中でタブを閉じずに、最後まで進めてください。<br>まずは事前アンケートに答えてください。",
+    "作曲アプリを<b>2回</b>使ってもらいます。1回目は練習をしてから本番で気に入ったループを1つ作ってください。2回目はそのまま本番です。合間にアンケートがあります。<br>アンケートは開くたびに答えて<b>送信</b>してから、この画面に戻ってください。途中でこのタブを閉じずに、最後まで進めてください。<br>まずは事前アンケートに答えてください。",
     [
-      {label:"事前アンケートを開く", primary:true, onClick:() => openFormWithPid()},
+      {label:"事前アンケートを開く", primary:true, onClick:() => openFormWithPid("pre")},
       {label:"回答が終わったら次へ", onClick:() => guidePracticeIntro(1)}
     ]);
 }
@@ -2660,19 +2685,18 @@ function guideFinishTask(round){
 }
 function guideSurvey(round){
   guideShow(round === 1 ? 2 : 4, "アンケートに答えてください",
-    "アンケートを開いて、次のセクションへ進んでください。<br>" +
-    "<b>「条件別アンケート（" + round + "回目）」</b>と<b>「作業中の負担について（" + round + "回目）」</b>です。<br>" +
-    "まだ送信はしないでください。",
+    "<b>「アンケート（" + round + "回目）」</b>を開いて答えてください。<br>" +
+    "終わったら<b>送信ボタン</b>を押して、この画面に戻ってください。",
     [
-      {label:"アンケートを開く", primary:true, onClick:() => openFormWithPid()},
-      {label:"回答したら次へ", onClick:() => round === 1 ? guideTaskIntro(2) : guideFinalSurvey()}
+      {label:"アンケートを開く", primary:true, onClick:() => openFormWithPid(round === 1 ? "round1" : "round2")},
+      {label:"送信したら次へ", onClick:() => round === 1 ? guideTaskIntro(2) : guideFinalSurvey()}
     ]);
 }
 function guideFinalSurvey(){
   guideShow(5, "最後のアンケートです",
-    "アンケートを開いて、終了後のアンケートに答えてください。<br>終わったら、フォームの<b>送信ボタン</b>を押してください。",
+    "終了後アンケートを開いて答えてください。<br>終わったら<b>送信ボタン</b>を押して、この画面に戻ってください。",
     [
-      {label:"アンケートを開く", primary:true, onClick:() => openFormWithPid()},
+      {label:"アンケートを開く", primary:true, onClick:() => openFormWithPid("final")},
       {label:"送信したら次へ", onClick:guideDone}
     ]);
 }
@@ -2702,25 +2726,31 @@ onTap($("#guideExitBtn"), guideExitTap);
 onTap($("#guideBarExit"), guideExitTap);
 onTap($("#setupGuideBtn"), startGuide);
 
-/* ================= チュートリアル（1回目の練習前フロート説明） =================
-   実UIの上にスポットライト＋カードを重ねて順に説明する。終わるまで練習タイマーは
-   始まらない。文言は条件（生成あり／なし）に触れない中立な表現にする。 */
+/* ================= チュートリアル（1回目の練習前・操作式） =================
+   実UIの上にスポットライト＋カードを重ね、実際に操作してもらって進む
+   （2026-12-23に説明だけの方式から変更。分かりにくいという指摘への対応）。
+   カード以外は操作できる。成功したら自動で次へ進み、「次へ」でも進める。
+   文言は条件（生成あり／なし）に触れない中立な表現にする。 */
 const TUT_STEPS = [
-  {tab:"lead", sub:"key", target:"#keyboard", pos:"top",
-   title:"鍵盤を押すとフレーズが鳴ります",
-   body:"鍵盤を押している間、押した音でフレーズが繰り返し再生されます。いくつか同時に押すと、使える音の種類が増えます。"},
-  {tab:"lead", sub:"key", target:"#holdBtn", pos:"bottom",
-   title:"HOLDで音を固定",
-   body:"HOLDをONにすると、鍵盤をタップするだけで音が残り続けます。もう一度タップするとその音だけ止まります。<br>音を残したままドラムや音色を触れるので便利です。全部消すときはKEY CLEARを押してください。"},
+  {tab:"lead", sub:"key", target:"#keyboard", pos:"top", action:"keys",
+   title:"鍵盤を押してみよう",
+   body:"鍵盤を<b>3つ</b>押してみてください。押した音でフレーズが繰り返し再生されます。",
+   hint:"鍵盤を3つ押してね"},
+  {tab:"lead", sub:"key", target:"#holdBtn", pos:"bottom", action:"hold",
+   title:"HOLDで音を固定してみよう",
+   body:"<b>HOLD</b>を押してONにしてから、鍵盤を1つタップしてみてください。離しても音が残り続けます。もう一度タップするとその音だけ止まります。全部消すときはKEY CLEARです。",
+   hint:"HOLDをONにして鍵盤をタップしてね"},
   {target:".diagram-panel", pos:"bottom",
    title:"上の図",
    body:"押した音と、フレーズの流れが図で見えます。"},
-  {tab:"drum", target:"#tabDrum", pos:"top",
-   title:"ドラム",
-   body:"DRUMタブのパッドを触るとドラムが鳴ります。数字の円を上下にドラッグすると、1小節あたりの打数が変わります。触る位置で音量と音の明るさも変わります。"},
-  {tab:"lead", sub:"key", target:"#recBtn", pos:"bottom",
-   title:"RECでループに録音",
-   body:"RECを押してから鍵盤やパッドを触ると、その演奏がループに録音されて繰り返し再生されます。もう一度RECを押すと録音が止まります（録音したものは鳴り続けます）。"},
+  {tab:"drum", target:"#tabDrum", pos:"top", action:"drum",
+   title:"ドラムを鳴らしてみよう",
+   body:"パッドを<b>1つ触って</b>みてください。数字は1小節に鳴る回数で、数字の円を上下にドラッグすると変わります。触る位置で音量（上ほど大）と音の明るさ（左＝こもる、右＝ひらく）も変わります。",
+   hint:"パッドを触ってね"},
+  {tab:"lead", sub:"key", target:"#recBtn", pos:"bottom", action:"rec",
+   title:"RECを押してみよう",
+   body:"赤い<b>REC</b>ボタンを押してみてください。RECがONの間に鍵盤やパッドを触ると、その演奏がループに録音されて繰り返し再生されます。もう一度押すと録音が止まります（録音したものは鳴り続けます）。",
+   hint:"赤いRECボタンを押してね"},
   {tab:"global", target:"#tabGlobal .row", pos:"top",
    title:"速さや音色も変えられます",
    body:"GLOBALタブで速さ（BPM）・キー・音量を、LEADタブのSYNTHで音色を変えられます。練習では自由に試して大丈夫です。"},
@@ -2728,7 +2758,23 @@ const TUT_STEPS = [
    title:"では練習スタート",
    body:"2分間、自由に触ってみてください。<br>気に入った音の組み合わせを探してみましょう。"}
 ];
-let tutIndex = 0, tutDone = null;
+let tutIndex = 0, tutDone = null, tutTimer = null, tutNotes = new Set(), tutDrums = new Set(), tutAdvancing = false;
+function tutNotify(type, data){
+  if($("#tutOverlay").style.display !== "block") return;
+  if(type === "note") tutNotes.add(data);
+  if(type === "drum") tutDrums.add(data);
+}
+function tutActionDone(step){
+  if(step.action === "keys") return tutNotes.size >= 3;
+  if(step.action === "hold") return holdMode && latchedNotes.size >= 1;
+  if(step.action === "drum") return tutDrums.size >= 1;
+  if(step.action === "rec") return recLatch;
+  return false;
+}
+function tutActionProgress(step){
+  if(step.action === "keys") return "鍵盤 " + Math.min(tutNotes.size, 3) + " / 3";
+  return step.hint || "";
+}
 function setSubtab(name){
   document.querySelectorAll(".subtabbtn").forEach(x => x.classList.toggle("active", x.dataset.subtab === name));
   $("#subKey").style.display = name === "key" ? "" : "none";
@@ -2742,16 +2788,30 @@ function startTutorial(done){
 }
 function tutShow(){
   const step = TUT_STEPS[tutIndex];
+  tutNotes = new Set(); tutDrums = new Set(); tutAdvancing = false;
   if(step.tab) switchTab(step.tab);
   if(step.sub) setSubtab(step.sub);
   $("#tutStep").textContent = "使い方 " + (tutIndex + 1) + " / " + TUT_STEPS.length;
   $("#tutTitle").textContent = step.title;
   $("#tutBody").innerHTML = step.body;
+  $("#tutStatus").textContent = step.action ? tutActionProgress(step) : "";
   $("#tutCard").className = "pos-" + step.pos;
   $("#tutBack").style.visibility = tutIndex === 0 ? "hidden" : "visible";
   $("#tutSkip").style.visibility = tutIndex === TUT_STEPS.length - 1 ? "hidden" : "visible";
   $("#tutNext").textContent = tutIndex === TUT_STEPS.length - 1 ? "練習スタート" : "次へ";
   requestAnimationFrame(tutPlaceRing);
+  clearInterval(tutTimer);
+  if(step.action){
+    tutTimer = setInterval(() => {
+      if(tutAdvancing) return;
+      $("#tutStatus").textContent = tutActionProgress(step);
+      if(tutActionDone(step)){
+        tutAdvancing = true;
+        $("#tutStatus").textContent = "できた！";
+        setTimeout(() => { if(tutIndex < TUT_STEPS.length - 1){ tutIndex++; tutShow(); } }, 800);
+      }
+    }, 250);
+  }
 }
 function tutPlaceRing(){
   const step = TUT_STEPS[tutIndex];
@@ -2766,12 +2826,18 @@ function tutPlaceRing(){
   ring.style.height = (r.height + pad * 2) + "px";
 }
 function tutHide(){
+  clearInterval(tutTimer); tutTimer = null;
   $("#tutOverlay").style.display = "none";
   tutDone = null;
 }
 function tutFinish(){
   const done = tutDone;
   tutHide();
+  /* 練習はまっさらな状態から始める（チュートリアル中のREC・HOLD・録音・押下を消す） */
+  if(recLatch) toggleRec();
+  if(holdMode) toggleHold();
+  clearAllRecordings();
+  $("#keyClearBtn").click();
   switchTab("lead"); setSubtab("key");
   if(done) done();
 }
