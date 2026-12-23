@@ -2799,6 +2799,8 @@ function tutShow(){
   $("#tutBack").style.visibility = tutIndex === 0 ? "hidden" : "visible";
   $("#tutSkip").style.visibility = tutIndex === TUT_STEPS.length - 1 ? "hidden" : "visible";
   $("#tutNext").textContent = tutIndex === TUT_STEPS.length - 1 ? "練習スタート" : "次へ";
+  /* 操作ステップは動作をするまで進めない（次へを出さない）。説明ステップのみ次へ */
+  $("#tutNext").style.visibility = step.action ? "hidden" : "visible";
   requestAnimationFrame(tutPlaceRing);
   clearInterval(tutTimer);
   if(step.action){
