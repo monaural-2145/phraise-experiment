@@ -2732,25 +2732,21 @@ onTap($("#setupGuideBtn"), startGuide);
    カード以外は操作できる。成功したら自動で次へ進み、「次へ」でも進める。
    文言は条件（生成あり／なし）に触れない中立な表現にする。 */
 const TUT_STEPS = [
-  {tab:"lead", sub:"key", target:"#keyboard", pos:"top", action:"keys",
+  {tab:"lead", sub:"key", target:"#keyboard", pos:"top", action:"keysHold",
    title:"鍵盤を押してみよう",
-   body:"鍵盤を<b>3つ</b>押してみてください。押した音でフレーズが繰り返し再生されます。",
-   hint:"鍵盤を3つ押してね"},
-  {tab:"lead", sub:"key", target:"#holdBtn", pos:"bottom", action:"hold",
-   title:"HOLDで音を固定してみよう",
-   body:"<b>HOLD</b>を押してONにしてから、鍵盤を1つタップしてみてください。離しても音が残り続けます。もう一度タップするとその音だけ止まります。全部消すときはKEY CLEARです。",
-   hint:"HOLDをONにして鍵盤をタップしてね"},
+   body:"まず<b>HOLD</b>を押してONにしてから、鍵盤を<b>3つ</b>タップしてみてください。離しても音が残り続け、押した音でフレーズが繰り返し再生されます。もう一度タップするとその音だけ止まります。全部消すときはKEY CLEARです。",
+   hint:"HOLDをONにして鍵盤を3つタップしてください"},
   {target:".diagram-panel", pos:"bottom",
    title:"上の図",
    body:"押した音と、フレーズの流れが図で見えます。"},
   {tab:"drum", target:"#tabDrum", pos:"top", action:"drum",
    title:"ドラムを鳴らしてみよう",
    body:"パッドを<b>1つ触って</b>みてください。数字は1小節に鳴る回数で、数字の円を上下にドラッグすると変わります。触る位置で音量（上ほど大）と音の明るさ（左＝こもる、右＝ひらく）も変わります。",
-   hint:"パッドを触ってね"},
+   hint:"パッドを触ってください"},
   {tab:"lead", sub:"key", target:"#recBtn", pos:"bottom", action:"rec",
    title:"RECを押してみよう",
    body:"赤い<b>REC</b>ボタンを押してみてください。RECがONの間に鍵盤やパッドを触ると、その演奏がループに録音されて繰り返し再生されます。もう一度押すと録音が止まります（録音したものは鳴り続けます）。",
-   hint:"赤いRECボタンを押してね"},
+   hint:"赤いRECボタンを押してください"},
   {tab:"global", target:"#tabGlobal .row", pos:"top",
    title:"速さや音色も変えられます",
    body:"GLOBALタブで速さ（BPM）・キー・音量を、LEADタブのSYNTHで音色を変えられます。練習では自由に試して大丈夫です。"},
@@ -2765,14 +2761,13 @@ function tutNotify(type, data){
   if(type === "drum") tutDrums.add(data);
 }
 function tutActionDone(step){
-  if(step.action === "keys") return tutNotes.size >= 3;
-  if(step.action === "hold") return holdMode && latchedNotes.size >= 1;
+  if(step.action === "keysHold") return holdMode && latchedNotes.size >= 3;
   if(step.action === "drum") return tutDrums.size >= 1;
   if(step.action === "rec") return recLatch;
   return false;
 }
 function tutActionProgress(step){
-  if(step.action === "keys") return "鍵盤 " + Math.min(tutNotes.size, 3) + " / 3";
+  if(step.action === "keysHold") return holdMode ? "鍵盤 " + Math.min(latchedNotes.size, 3) + " / 3" : "まずHOLDを押してください";
   return step.hint || "";
 }
 function setSubtab(name){
@@ -2809,8 +2804,8 @@ function tutShow(){
       $("#tutStatus").textContent = tutActionProgress(step);
       if(tutActionDone(step)){
         tutAdvancing = true;
-        $("#tutStatus").textContent = "できた！";
-        setTimeout(() => { if(tutIndex < TUT_STEPS.length - 1){ tutIndex++; tutShow(); } }, 800);
+        $("#tutStatus").textContent = "OK";
+        setTimeout(() => { if(tutIndex < TUT_STEPS.length - 1){ tutIndex++; tutShow(); } }, 600);
       }
     }, 250);
   }
