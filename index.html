@@ -2654,14 +2654,24 @@ function guidePractice(round){
   guideBarBtnAction = () => guideEndPractice(round);
   guideStartTimer(GUIDE_PRACTICE_SEC, () => guideEndPractice(round));
 }
+/* 本番前リセット：REC・HOLD・録音・押下・ドラムを全部消して音を止める（鳴りっぱなし防止） */
+function resetAllState(){
+  if(recLatch) toggleRec();
+  if(holdMode) toggleHold();
+  clearAllRecordings();
+  $("#keyClearBtn").click();
+  resetDrums();
+  silenceTransport();
+  switchTab("lead"); setSubtab("key");
+}
 function guideEndPractice(round){
   guideBarHide();
-  $("#keyClearBtn").click(); // 練習の押下を消して本番を始める（進行表通り）
+  resetAllState(); // 練習の状態を全部リセットして本番を始める
   guideTaskIntro(round);
 }
 function guideTaskIntro(round){
   guideRound = round; setupRound = round; applySetup(); // この回の生成モードに切り替える
-  if(round === 2){ $("#keyClearBtn").click(); resetDrums(); } // 2回目は練習なしのため、1回目の押下とドラムを全部消して始める
+  if(round === 2) resetAllState(); // 2回目は練習なしのため、1回目の状態を全部消して始める
   guideShow(round === 1 ? 1 : 3, round + "回目：本番です",
     "気に入ったループを1つ作ってください。目安は5分です。<br>できたら画面上部の「完成」を押してください。",
     [{label:"始める", primary:true, onClick:() => guideTask(round)}]);
@@ -2681,6 +2691,7 @@ function guideTask(round){
 function guideFinishTask(round){
   guideBarHide();
   if(trial) $("#logEndBtn").click(); // 保存＋自動送信（ID画面とセットアップ再表示はガイド中は止まる）
+  resetAllState(); // アンケート中・2回目移行時に鳴りっぱなしにならないよう全部リセット
   guideSurvey(round);
 }
 function guideSurvey(round){
