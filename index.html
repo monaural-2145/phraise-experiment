@@ -181,6 +181,8 @@
   #recBtn.active{border-color:var(--pink); color:#fff; background:rgba(255,42,109,.75); box-shadow:0 0 12px rgba(255,42,109,.7);}
   #playBtn.playing{border-color:var(--green); color:var(--green); box-shadow:0 0 8px rgba(0,255,159,.35);}
   #holdBtn.active{border-color:var(--blue); color:#fff; background:rgba(5,217,232,.40); box-shadow:0 0 10px rgba(5,217,232,.5);}
+  #holdBtn.tut-glow{border-color:var(--pink); color:var(--pink); animation:tutGlow 1s ease-in-out infinite;}
+  @keyframes tutGlow{0%,100%{box-shadow:0 0 4px rgba(255,42,109,.35);}50%{box-shadow:0 0 18px rgba(255,42,109,.95);}}
   .snap-btn{min-height:40px; min-width:44px; padding:8px 12px;}
   .dt-mode-btn{margin-top:2px; max-width:100%; font-size:.6rem; letter-spacing:.5px; padding:4px 10px; min-height:24px; border-radius:999px; border:1px solid var(--border); background:var(--btn-bg); color:var(--sub); cursor:pointer;}
   .dt-mode-btn.active{border-color:var(--blue); color:var(--blue); box-shadow:0 0 8px rgba(5,217,232,.35);}
@@ -240,7 +242,7 @@
   #guideBarExit{margin:0; white-space:nowrap;}
   /* チュートリアル（練習前のフロート説明） */
   #tutOverlay{display:none; position:fixed; inset:0; z-index:65; pointer-events:none;}
-  #tutRing{position:absolute; border:3px solid var(--pink); border-radius:14px; box-shadow:0 0 0 9999px rgba(0,0,0,.62), 0 0 18px rgba(255,42,109,.8); pointer-events:none; transition:all .35s ease;}
+  #tutRing{position:absolute; border:3px solid var(--pink); border-radius:14px; box-shadow:0 0 0 9999px rgba(0,0,0,.28), 0 0 18px rgba(255,42,109,.8); pointer-events:none; transition:all .35s ease;}
   #tutCard{pointer-events:auto; position:absolute; left:50%; transform:translateX(-50%); width:min(92vw,460px); background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; box-shadow:0 12px 40px rgba(0,0,0,.6);}
   #tutCard.pos-top{top:14px;}
   #tutCard.pos-bottom{bottom:86px;}
@@ -2809,9 +2811,13 @@ function tutShow(){
   $("#tutNext").style.visibility = step.action ? "hidden" : "visible";
   requestAnimationFrame(tutPlaceRing);
   clearInterval(tutTimer);
+  /* 最初のステップはHOLDを光らせて場所を示す（ONにしたら消える） */
+  const tutGlow = () => $("#holdBtn").classList.toggle("tut-glow", step.action === "keysHold" && !holdMode);
+  tutGlow();
   if(step.action){
     tutTimer = setInterval(() => {
       if(tutAdvancing) return;
+      tutGlow();
       $("#tutStatus").textContent = tutActionProgress(step);
       if(tutActionDone(step)){
         tutAdvancing = true;
@@ -2835,6 +2841,7 @@ function tutPlaceRing(){
 }
 function tutHide(){
   clearInterval(tutTimer); tutTimer = null;
+  $("#holdBtn").classList.remove("tut-glow");
   $("#tutOverlay").style.display = "none";
   tutDone = null;
 }
