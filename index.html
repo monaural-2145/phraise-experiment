@@ -242,7 +242,8 @@
   #guideBarExit{margin:0; white-space:nowrap;}
   /* チュートリアル（練習前のフロート説明） */
   #tutOverlay{display:none; position:fixed; inset:0; z-index:65; pointer-events:none;}
-  #tutRing{position:absolute; border:3px solid var(--pink); border-radius:14px; box-shadow:0 0 18px rgba(255,42,109,.8); pointer-events:none; transition:all .35s ease;}
+  #tutDim{position:absolute; inset:0; background:rgba(0,0,0,.62); pointer-events:none;}
+  #tutRing,#tutRing2{position:absolute; border:3px solid var(--pink); border-radius:14px; box-shadow:0 0 18px rgba(255,42,109,.8); pointer-events:none; transition:all .35s ease;}
   #tutCard{pointer-events:auto; position:absolute; left:50%; transform:translateX(-50%); width:min(92vw,460px); background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; box-shadow:0 12px 40px rgba(0,0,0,.6);}
   #tutCard.pos-top{top:14px;}
   #tutCard.pos-bottom{bottom:86px;}
@@ -574,7 +575,9 @@
 </div>
 
 <div id="tutOverlay">
+  <div id="tutDim"></div>
   <div id="tutRing"></div>
+  <div id="tutRing2"></div>
   <div id="tutCard" class="pos-top">
     <div id="tutStep"></div>
     <div id="tutTitle"></div>
@@ -2829,15 +2832,25 @@ function tutShow(){
 }
 function tutPlaceRing(){
   const step = TUT_STEPS[tutIndex];
-  const ring = $("#tutRing");
+  const ring = $("#tutRing"), ring2 = $("#tutRing2"), dim = $("#tutDim");
   const el = step.target ? document.querySelector(step.target) : null;
-  if(!el){ ring.style.display = "none"; return; }
-  const r = el.getBoundingClientRect(), pad = 6;
-  ring.style.display = "block";
-  ring.style.left = (r.left - pad) + "px";
-  ring.style.top = (r.top - pad) + "px";
-  ring.style.width = (r.width + pad * 2) + "px";
-  ring.style.height = (r.height + pad * 2) + "px";
+  if(!el){ ring.style.display = "none"; ring2.style.display = "none"; dim.style.display = "none"; return; }
+  const pad = 6;
+  /* 明るくする場所：対象＋（最初のステップはHOLDも）。それ以外は暗く、カードは明るいまま */
+  const holes = [el];
+  if(step.action === "keysHold") holes.push($("#holdBtn"));
+  const rects = holes.map(h => { const r = h.getBoundingClientRect();
+    return {x:r.left - pad, y:r.top - pad, w:r.width + pad * 2, h:r.height + pad * 2}; });
+  const place = (ringEl, r) => { ringEl.style.display = "block";
+    ringEl.style.left = r.x + "px"; ringEl.style.top = r.y + "px";
+    ringEl.style.width = r.w + "px"; ringEl.style.height = r.h + "px"; };
+  place(ring, rects[0]);
+  if(rects[1]) place(ring2, rects[1]); else ring2.style.display = "none";
+  const W = window.innerWidth, H = window.innerHeight;
+  const holePath = rects.map(r =>
+    "M" + r.x + "," + r.y + " h" + r.w + " v" + r.h + " h" + (-r.w) + " Z").join(" ");
+  dim.style.display = "block";
+  dim.style.clipPath = 'path(evenodd, "M0,0 H' + W + " V" + H + " H0 Z " + holePath + '")';
 }
 function tutHide(){
   clearInterval(tutTimer); tutTimer = null;
